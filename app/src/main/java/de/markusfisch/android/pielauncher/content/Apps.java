@@ -240,6 +240,11 @@ public class Apps {
 						userHandle);
 				removePackageFromPieMenu(menuSecondary, packageName,
 						userHandle);
+				if (indexing) {
+					// An index that started before this removal still has
+					// the package in its snapshot and would restore it.
+					fullIndexPending = true;
+				}
 				propagateUpdate();
 			});
 		});
