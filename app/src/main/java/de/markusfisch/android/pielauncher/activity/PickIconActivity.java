@@ -282,15 +282,18 @@ public class PickIconActivity extends Activity {
 		executor.execute(() -> {
 			IconPack.Pack pack = PieLauncherApp.iconPack.packs.get(
 					packageName);
-			if (pack != null) {
-				iconPackPackageName = packageName;
-				drawableNames = pack.getDrawableNames();
-			}
+			ArrayList<String> names = pack != null
+					? pack.getDrawableNames()
+					: null;
+			// Only change state on the UI thread so the current grid and
+			// the search always match the selected pack.
 			handler.post(() -> {
 				progressView.setVisibility(View.GONE);
 				if (pack == null) {
 					return;
 				}
+				iconPackPackageName = packageName;
+				drawableNames = names;
 				iconAdapter = new PickIconAdapter(this,
 						iconPackPackageName,
 						new ArrayList<>(drawableNames));
