@@ -22,11 +22,16 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
+import de.markusfisch.android.pielauncher.app.PieLauncherApp;
 import de.markusfisch.android.pielauncher.io.IconMappingsStorage;
 
 public class IconPack {
@@ -159,52 +164,87 @@ public class IconPack {
 		}
 	}
 
-	public final LinkedHashMap<String, Pack> packs = new LinkedHashMap<>();
-	public final LinkedHashMap<String, String> componentToDrawableNames =
-			new LinkedHashMap<>();
+	private interface MappingsChange {
+		void apply(HashMap<ComponentName, PackAndDrawable> mappings);
+	}
 
-	private final HashMap<ComponentName, PackAndDrawable> mappings =
-			new HashMap<>();
+	public static final class MappingSet {
+		public final String packageName;
+		private final Map<ComponentName, PackAndDrawable> mappings;
 
+		private MappingSet(String packageName,
+				Map<ComponentName, PackAndDrawable> mappings) {
+			this.packageName = packageName;
+			this.mappings = mappings;
+		}
+
+		public boolean hasMapping(ComponentName componentName) {
+			return mappings.containsKey(componentName);
+		}
+	}
+
+	// All changes happen on the database executor. Other threads only
+	// read, which is why state is replaced instead of changed in place.
+	private volatile Map<String, Pack> packs = Collections.emptyMap();
+	private volatile MappingSet mappingSet =
+			new MappingSet(null, Collections.emptyMap());
+	private volatile Pack selectedPack;
+
+	// Only used on the database executor.
+	private Map<String, String> componentToDrawableNames =
+			Collections.emptyMap();
 	private PackageManager packageManager;
-	private IconPack.Pack selectedPack;
 
 	public boolean hasPacks() {
 		return !packs.isEmpty();
 	}
 
+	public Pack getPack(String packageName) {
+		return packs.get(packageName);
+	}
+
+	public Pack getFirstPack() {
+		Iterator<Pack> it = packs.values().iterator();
+		return it.hasNext() ? it.next() : null;
+	}
+
+	// Must be called on the database executor.
 	public void restoreMappings(Context context) {
-		IconMappingsStorage.restore(
-				context, getSelectedIconPackageName(), mappings);
+		String packageName = getSelectedIconPackageName();
+		HashMap<ComponentName, PackAndDrawable> restored = new HashMap<>();
+		IconMappingsStorage.restore(context, packageName, restored);
+		mappingSet = new MappingSet(packageName, restored);
 	}
 
-	public void storeMappings(Context context) {
-		IconMappingsStorage.store(
-				context, getSelectedIconPackageName(), mappings);
+	public MappingSet getMappingSet() {
+		return mappingSet;
 	}
 
-	public boolean hasMapping(ComponentName componentName) {
-		return mappings.containsKey(componentName);
-	}
-
-	public void addMapping(
+	public void addMappingAsync(
+			Context context,
+			String mappingSetKey,
 			String iconPackageName,
 			ComponentName componentName,
 			String drawableName) {
-		mappings.put(componentName,
-				new PackAndDrawable(iconPackageName, drawableName));
+		changeMappingsAsync(context, mappingSetKey, (m) -> m.put(componentName,
+				new PackAndDrawable(iconPackageName, drawableName)));
 	}
 
-	public void removeMapping(ComponentName componentName) {
-		mappings.remove(componentName);
+	public void removeMappingAsync(
+			Context context,
+			String mappingSetKey,
+			ComponentName componentName) {
+		changeMappingsAsync(context, mappingSetKey,
+				(m) -> m.remove(componentName));
 	}
 
-	public void clearMappings() {
-		mappings.clear();
+	public void clearMappingsAsync(Context context, String mappingSetKey) {
+		changeMappingsAsync(context, mappingSetKey, HashMap::clear);
 	}
 
 	public String getSelectedIconPackageName() {
-		return selectedPack != null ? selectedPack.packageName : null;
+		Pack pack = selectedPack;
+		return pack != null ? pack.packageName : null;
 	}
 
 	public HashMap<String, String> getIconPacks() {
@@ -215,8 +255,9 @@ public class IconPack {
 		return map;
 	}
 
+	// Must be called on the database executor.
 	public void updatePacks(PackageManager pm) {
-		packs.clear();
+		LinkedHashMap<String, Pack> found = new LinkedHashMap<>();
 		for (String theme : new String[]{
 				"org.adw.launcher.THEMES",
 				"com.gau.go.launcherex.theme"
@@ -225,7 +266,7 @@ public class IconPack {
 					pm, new Intent(theme))) {
 				String packageName = info.activityInfo.packageName;
 				try {
-					packs.put(packageName, new Pack(
+					found.put(packageName, new Pack(
 							packageName,
 							pm.getApplicationLabel(getApplicationInfo(
 									pm, packageName)).toString(),
@@ -235,33 +276,36 @@ public class IconPack {
 				}
 			}
 		}
+		packs = Collections.unmodifiableMap(found);
 	}
 
+	// Must be called on the database executor.
 	public void selectPack(PackageManager pm, String packageName) {
-		selectedPack = null;
-		packageManager = null;
-		componentToDrawableNames.clear();
 		if (pm == null) {
+			selectedPack = null;
+			componentToDrawableNames = Collections.emptyMap();
 			return;
 		}
 		// Always update because packs may have been added/removed.
 		updatePacks(pm);
-		if (packageName == null || packageName.isEmpty()) {
-			return;
+		Pack pack = packageName == null || packageName.isEmpty()
+				? null
+				: packs.get(packageName);
+		LinkedHashMap<String, String> names = new LinkedHashMap<>();
+		if (pack != null) {
+			// Always reload packages and drawables as the pack may have
+			// been updated.
+			pack.loadComponentAndDrawableNames(names);
 		}
-		selectedPack = packs.get(packageName);
-		if (selectedPack == null) {
-			return;
-		}
-		// Always reload packages and drawables as the pack may have
-		// been updated.
-		selectedPack.loadComponentAndDrawableNames(componentToDrawableNames);
+		componentToDrawableNames = names;
 		packageManager = pm;
+		selectedPack = pack;
 	}
 
+	// Must be called on the database executor.
 	public Drawable getIcon(ComponentName componentName) {
 		String drawableName = null;
-		PackAndDrawable pad = mappings.get(componentName);
+		PackAndDrawable pad = mappingSet.mappings.get(componentName);
 		if (pad != null) {
 			if (selectedPack != null &&
 					pad.packageName.equals(selectedPack.packageName)) {
@@ -286,6 +330,26 @@ public class IconPack {
 					componentName.flattenToShortString());
 		}
 		return selectedPack.getDrawable(drawableName);
+	}
+
+	private void changeMappingsAsync(Context context,
+			String mappingSetKey, MappingsChange change) {
+		Context appContext = context.getApplicationContext();
+		PieLauncherApp.getDatabase(appContext).execute(() -> {
+			MappingSet active = mappingSet;
+			boolean isActive = Objects.equals(mappingSetKey, active.packageName);
+			HashMap<ComponentName, PackAndDrawable> changed = new HashMap<>();
+			if (isActive) {
+				changed.putAll(active.mappings);
+			} else {
+				IconMappingsStorage.restore(appContext, mappingSetKey, changed);
+			}
+			change.apply(changed);
+			IconMappingsStorage.store(appContext, mappingSetKey, changed);
+			if (isActive) {
+				mappingSet = new MappingSet(mappingSetKey, changed);
+			}
+		});
 	}
 
 	private static ComponentName parseComponent(String s) {

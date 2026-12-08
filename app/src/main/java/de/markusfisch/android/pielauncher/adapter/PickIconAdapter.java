@@ -19,7 +19,7 @@ public class PickIconAdapter extends ArrayAdapter<String> {
 	public PickIconAdapter(Context context,
 			String iconPackageName, ArrayList<String> icons) {
 		super(context, 0, icons);
-		pack = PieLauncherApp.iconPack.packs.get(iconPackageName);
+		pack = PieLauncherApp.iconPack.getPack(iconPackageName);
 	}
 
 	@Override

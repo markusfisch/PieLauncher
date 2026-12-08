@@ -112,11 +112,10 @@ public class PickIconActivity extends Activity {
 		View toolbar = findViewById(R.id.toolbar);
 		progressView = findViewById(R.id.progress);
 
-		iconPackPackageName = PieLauncherApp.iconPack
-				.getSelectedIconPackageName();
-		if (iconPackPackageName == null && !PieLauncherApp.iconPack.packs.isEmpty()) {
-			IconPack.Pack pack =
-					PieLauncherApp.iconPack.packs.values().iterator().next();
+		IconPack.MappingSet mappingSet = PieLauncherApp.iconPack.getMappingSet();
+		iconPackPackageName = mappingSet.packageName;
+		if (iconPackPackageName == null) {
+			IconPack.Pack pack = PieLauncherApp.iconPack.getFirstPack();
 			if (pack != null) {
 				iconPackPackageName = pack.packageName;
 			}
@@ -126,10 +125,10 @@ public class PickIconActivity extends Activity {
 			return;
 		}
 
-		initGridView(componentName);
+		initGridView(componentName, mappingSet.packageName);
 		initSearch();
 		initHide(componentName);
-		initReset(componentName);
+		initReset(componentName, mappingSet);
 		initSwitchPack();
 
 		Window window = getWindow();
@@ -167,14 +166,14 @@ public class PickIconActivity extends Activity {
 		executor.shutdownNow();
 	}
 
-	private void initGridView(ComponentName componentName) {
+	private void initGridView(ComponentName componentName, String mappingSetKey) {
 		gridView = findViewById(R.id.icons);
 		gridView.setOnItemClickListener((parent, view, position, id) -> {
-			PieLauncherApp.iconPack.addMapping(
+			PieLauncherApp.iconPack.addMappingAsync(this,
+					mappingSetKey,
 					iconPackPackageName,
 					componentName,
 					iconAdapter.getItem(position));
-			PieLauncherApp.iconPack.storeMappings(this);
 			PieLauncherApp.apps.updateIconsAsync(this);
 			finish();
 		});
@@ -213,30 +212,30 @@ public class PickIconActivity extends Activity {
 		searchInput.post(searchInput::requestFocus);
 	}
 
-	private void initReset(ComponentName componentName) {
+	private void initReset(ComponentName componentName,
+			IconPack.MappingSet mappingSet) {
 		View resetButton = findViewById(R.id.reset);
-		if (PieLauncherApp.iconPack.hasMapping(componentName)) {
+		if (mappingSet.hasMapping(componentName)) {
 			resetButton.setOnClickListener((v) -> {
-				askToRestore(componentName);
+				askToRestore(componentName, mappingSet.packageName);
 			});
 		} else {
 			resetButton.setVisibility(View.INVISIBLE);
 		}
 	}
 
-	private void askToRestore(ComponentName componentName) {
+	private void askToRestore(ComponentName componentName, String mappingSetKey) {
 		new AlertDialog.Builder(this)
 				.setTitle(R.string.change_icon)
 				.setMessage(R.string.want_to_restore_icon)
 				.setPositiveButton(android.R.string.ok, (d, w) -> {
-					PieLauncherApp.iconPack.removeMapping(componentName);
-					PieLauncherApp.iconPack.storeMappings(this);
+					PieLauncherApp.iconPack.removeMappingAsync(this,
+							mappingSetKey, componentName);
 					PieLauncherApp.apps.updateIconsAsync(this);
 					finish();
 				})
 				.setNeutralButton(R.string.all, (d, w) -> {
-					PieLauncherApp.iconPack.clearMappings();
-					PieLauncherApp.iconPack.storeMappings(this);
+					PieLauncherApp.iconPack.clearMappingsAsync(this, mappingSetKey);
 					PieLauncherApp.apps.updateIconsAsync(this);
 					finish();
 				})
@@ -280,8 +279,7 @@ public class PickIconActivity extends Activity {
 		}
 		progressView.setVisibility(View.VISIBLE);
 		executor.execute(() -> {
-			IconPack.Pack pack = PieLauncherApp.iconPack.packs.get(
-					packageName);
+			IconPack.Pack pack = PieLauncherApp.iconPack.getPack(packageName);
 			ArrayList<String> names = pack != null
 					? pack.getDrawableNames()
 					: null;

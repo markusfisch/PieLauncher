@@ -19,8 +19,6 @@ import android.window.OnBackInvokedDispatcher;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import de.markusfisch.android.pielauncher.R;
 import de.markusfisch.android.pielauncher.app.PieLauncherApp;
@@ -37,8 +35,6 @@ public class PreferencesActivity extends Activity {
 	private static final String WELCOME = "welcome";
 
 	private final Handler handler = new Handler(Looper.getMainLooper());
-	private final ExecutorService executor =
-			Executors.newSingleThreadExecutor();
 
 	private OnBackInvokedCallback onBackInvokedCallback = null;
 
@@ -143,7 +139,6 @@ public class PreferencesActivity extends Activity {
 	protected void onDestroy() {
 		super.onDestroy();
 		unregisterBackCallback();
-		executor.shutdownNow();
 	}
 
 	private void registerBackCallback() {
@@ -380,7 +375,9 @@ public class PreferencesActivity extends Activity {
 			SetListener<T> setter,
 			Initializer initializer) {
 		if (initializer != null) {
-			executor.execute(() -> {
+			// Run on the database executor because initializers may
+			// change state that is also changed while indexing.
+			PieLauncherApp.getDatabase(this).execute(() -> {
 				initializer.onInit();
 				handler.post(() -> initPreference(
 						tv, titleId, options, getter, setter, null));
