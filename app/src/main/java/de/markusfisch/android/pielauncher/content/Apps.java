@@ -127,7 +127,7 @@ public class Apps {
 	private String drawerPackageName;
 	private boolean indexing = false;
 	private boolean editingMenu;
-	private boolean indexAfterEditing;
+	private boolean fullIndexPending;
 	private boolean menusRestored;
 
 	public boolean isDrawerIcon(AppIcon icon) {
@@ -265,8 +265,13 @@ public class Apps {
 	}
 
 	public void updateIconsAsync(Context context) {
-		if (!indexAppsAsync(context)) {
-			handler.postDelayed(() -> updateIconsAsync(context), 1000L);
+		fullIndexPending = true;
+		startPendingFullIndex(context);
+	}
+
+	private void startPendingFullIndex(Context context) {
+		if (fullIndexPending && !indexing && !editingMenu) {
+			indexAppsAsync(context.getApplicationContext());
 		}
 	}
 
@@ -347,10 +352,9 @@ public class Apps {
 
 	public void endMenuEdit(Context context) {
 		editingMenu = false;
-		if (indexAfterEditing) {
-			indexAfterEditing = false;
+		if (fullIndexPending) {
 			Context appContext = context.getApplicationContext();
-			handler.post(() -> updateIconsAsync(appContext));
+			handler.post(() -> startPendingFullIndex(appContext));
 		}
 	}
 
@@ -362,7 +366,7 @@ public class Apps {
 			String packageNameRestriction,
 			UserHandle userHandleRestriction) {
 		if (editingMenu) {
-			indexAfterEditing = true;
+			fullIndexPending = true;
 			return true;
 		}
 		if (indexing) {
@@ -379,6 +383,10 @@ public class Apps {
 				packageNameRestriction != null && !apps.isEmpty()
 						? packageNameRestriction
 						: null;
+		if (packageRestriction == null) {
+			// Requests arriving during this scan can schedule a follow-up.
+			fullIndexPending = false;
+		}
 		final UserHandle userRestriction = packageRestriction != null
 				? userHandleRestriction
 				: null;
@@ -401,6 +409,7 @@ public class Apps {
 				handler.post(() -> {
 					indexing = false;
 					propagateUpdate();
+					startPendingFullIndex(context);
 				});
 				throw e;
 			}
@@ -748,6 +757,9 @@ public class Apps {
 			removedPinnedShortcuts.clear();
 		}
 		propagateUpdate();
+		if (done) {
+			startPendingFullIndex(context);
+		}
 	}
 
 	private static void mergeUsage(AppIcon target, AppIcon source) {

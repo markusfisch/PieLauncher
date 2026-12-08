@@ -25,7 +25,7 @@ public class ManagedProfileEventReceiver extends BroadcastReceiver {
 						(Intent.ACTION_PROFILE_ADDED.equals(action) ||
 								Intent.ACTION_PROFILE_REMOVED.equals(action)))) {
 			AppLauncher.clearProfileCache();
-			PieLauncherApp.apps.indexAppsAsync(context);
+			PieLauncherApp.apps.updateIconsAsync(context);
 		} else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
 				(Intent.ACTION_PROFILE_AVAILABLE.equals(action) ||
 						Intent.ACTION_PROFILE_UNAVAILABLE.equals(action))) {
