@@ -17,7 +17,9 @@ import android.os.UserManager;
 import android.provider.Settings;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import de.markusfisch.android.pielauncher.R;
 import de.markusfisch.android.pielauncher.content.Apps.AppIcon;
@@ -27,8 +29,20 @@ public class AppLauncher {
 	public static final boolean HAS_LAUNCHER_APP =
 			Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP;
 
+	// Whether a profile is private never changes, so querying it once is
+	// enough. Must be cleared when profiles are added or removed because
+	// Android may reuse user IDs.
+	private static final Map<UserHandle, Boolean> privateProfiles =
+			new HashMap<>();
+
 	private static LauncherApps launcherApps;
 	private static UserManager userManager;
+
+	public static void clearProfileCache() {
+		synchronized (privateProfiles) {
+			privateProfiles.clear();
+		}
+	}
 
 	public static ComponentName getLaunchComponentForPackageName(
 			Context context,
@@ -231,13 +245,29 @@ public class AppLauncher {
 				la == null || userHandle == null) {
 			return false;
 		}
+		synchronized (privateProfiles) {
+			Boolean cached = privateProfiles.get(userHandle);
+			if (cached != null) {
+				return cached;
+			}
+		}
+		boolean isPrivate;
 		try {
 			LauncherUserInfo info = la.getLauncherUserInfo(userHandle);
-			return info != null &&
-					"android.os.usertype.profile.PRIVATE".equals(info.getUserType());
+			if (info == null) {
+				// Access to this profile may be granted later.
+				return false;
+			}
+			isPrivate = "android.os.usertype.profile.PRIVATE"
+					.equals(info.getUserType());
 		} catch (Exception e) {
+			// Don't cache because this may be a temporary failure.
 			return false;
 		}
+		synchronized (privateProfiles) {
+			privateProfiles.put(userHandle, isPrivate);
+		}
+		return isPrivate;
 	}
 
 	public static UserHandle findPrivateProfileUser(Context context) {

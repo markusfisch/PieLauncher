@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.os.Build;
 
 import de.markusfisch.android.pielauncher.app.PieLauncherApp;
+import de.markusfisch.android.pielauncher.content.AppLauncher;
 
 @SuppressLint("UseRequiresApi")
 @TargetApi(Build.VERSION_CODES.LOLLIPOP)
@@ -19,7 +20,11 @@ public class ManagedProfileEventReceiver extends BroadcastReceiver {
 		}
 		String action = intent.getAction();
 		if (Intent.ACTION_MANAGED_PROFILE_ADDED.equals(action) ||
-				Intent.ACTION_MANAGED_PROFILE_REMOVED.equals(action)) {
+				Intent.ACTION_MANAGED_PROFILE_REMOVED.equals(action) ||
+				(Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+						(Intent.ACTION_PROFILE_ADDED.equals(action) ||
+								Intent.ACTION_PROFILE_REMOVED.equals(action)))) {
+			AppLauncher.clearProfileCache();
 			PieLauncherApp.apps.indexAppsAsync(context);
 		} else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
 				(Intent.ACTION_PROFILE_AVAILABLE.equals(action) ||

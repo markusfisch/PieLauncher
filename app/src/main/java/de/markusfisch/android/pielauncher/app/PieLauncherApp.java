@@ -104,6 +104,11 @@ public class PieLauncherApp extends Application {
 		IntentFilter filter = new IntentFilter();
 		filter.addAction(Intent.ACTION_MANAGED_PROFILE_ADDED);
 		filter.addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED);
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+			// Sent for all kinds of profiles, e.g. a private space.
+			filter.addAction(Intent.ACTION_PROFILE_ADDED);
+			filter.addAction(Intent.ACTION_PROFILE_REMOVED);
+		}
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
 			filter.addAction(Intent.ACTION_PROFILE_AVAILABLE);
 			filter.addAction(Intent.ACTION_PROFILE_UNAVAILABLE);
