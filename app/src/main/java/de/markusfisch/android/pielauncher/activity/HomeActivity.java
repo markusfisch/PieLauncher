@@ -43,6 +43,29 @@ public class HomeActivity extends Activity {
 	private long pausedAt = 0L;
 	private OnBackInvokedCallback onBackInvokedCallback = null;
 
+	private final Apps.UpdateListener updateListener = new Apps.UpdateListener() {
+		@Override
+		public void onUpdate() {
+			updateAppList(false);
+		}
+
+		@Override
+		public void onProfilesChanged() {
+			Editable editable = searchInput.getText();
+			updateAfterTextChange = false;
+			if (editable.toString().trim().startsWith(".")) {
+				editable.clear();
+			}
+			updateAfterTextChange = true;
+			pieView.onProfilesChanged();
+		}
+
+		@Override
+		public void onShowAllAppsOnResume() {
+			showAllAppsOnResume = true;
+		}
+	};
+
 	@SuppressLint("GestureBackNavigation")
 	@Override
 	public void onBackPressed() {
@@ -226,7 +249,11 @@ public class HomeActivity extends Activity {
 		if (pieView.inEditMode()) {
 			pieView.endEditMode();
 		}
-		PieLauncherApp.apps.setUpdateListener(null);
+		// A new instance may already have registered its listener because
+		// a finishing activity is destroyed after its successor is created.
+		if (PieLauncherApp.apps.getUpdateListener() == updateListener) {
+			PieLauncherApp.apps.setUpdateListener(null);
+		}
 		super.onDestroy();
 	}
 
@@ -260,28 +287,7 @@ public class HomeActivity extends Activity {
 				setAlpha(searchInput, alpha);
 			}
 		});
-		PieLauncherApp.apps.setUpdateListener(new Apps.UpdateListener() {
-			@Override
-			public void onUpdate() {
-				updateAppList(false);
-			}
-
-			@Override
-			public void onProfilesChanged() {
-				Editable editable = searchInput.getText();
-				updateAfterTextChange = false;
-				if (editable.toString().trim().startsWith(".")) {
-					editable.clear();
-				}
-				updateAfterTextChange = true;
-				pieView.onProfilesChanged();
-			}
-
-			@Override
-			public void onShowAllAppsOnResume() {
-				showAllAppsOnResume = true;
-			}
-		});
+		PieLauncherApp.apps.setUpdateListener(updateListener);
 	}
 
 	private void initPrefsButton() {
