@@ -14,6 +14,8 @@ public class HiddenAppsStorage {
 	private boolean restored = false;
 
 	public void addAndStore(Context context, ComponentName componentName) {
+		// Make sure store() doesn't overwrite what hasn't been restored yet.
+		restore(context);
 		synchronized (this) {
 			componentNames.add(componentName);
 		}
@@ -21,6 +23,8 @@ public class HiddenAppsStorage {
 	}
 
 	public void removeAndStore(Context context, String packageName) {
+		// Make sure store() doesn't overwrite what hasn't been restored yet.
+		restore(context);
 		synchronized (this) {
 			for (Iterator<ComponentName> it = componentNames.iterator();
 					it.hasNext(); ) {
