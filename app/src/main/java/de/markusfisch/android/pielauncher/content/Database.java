@@ -31,6 +31,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import de.markusfisch.android.pielauncher.BuildConfig;
 import de.markusfisch.android.pielauncher.app.PieLauncherApp;
 import de.markusfisch.android.pielauncher.graphics.Converter;
 import de.markusfisch.android.pielauncher.graphics.IconPack;
@@ -85,11 +86,23 @@ public class Database {
 	public Database(Context context) {
 		this.context = context.getApplicationContext();
 		openHelper = new OpenHelper(this.context);
-		executor.execute(this::migrateFiles);
+		execute(this::migrateFiles);
 	}
 
 	public void execute(Runnable task) {
-		executor.execute(task);
+		executor.execute(() -> {
+			try {
+				task.run();
+			} catch (RuntimeException e) {
+				// An uncaught exception would kill the process. Because
+				// most tasks run on every launch (e.g. indexing), a
+				// persistent error like a full disk would make the
+				// launcher crash over and over again.
+				if (BuildConfig.DEBUG) {
+					throw e;
+				}
+			}
+		});
 	}
 
 	public MenuItems restoreMenu(

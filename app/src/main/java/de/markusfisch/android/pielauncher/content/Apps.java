@@ -11,6 +11,7 @@ import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ShortcutInfo;
+import android.database.SQLException;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
@@ -392,41 +393,64 @@ public class Apps {
 			// menu will be re-created by getPrimaryMenu() after indexing.
 		}
 		PieLauncherApp.getDatabase(context).execute(() -> {
-			hiddenAppsStorage.restore(context);
-			HashSet<ComponentName> hideApps = hiddenAppsStorage.copyComponentNames();
-			hideApps.add(new ComponentName(context, HomeActivity.class));
-			Map<LauncherItemKey, AppIcon> oldPackageApps =
-					getPackageApps(oldApps, packageRestriction, userRestriction);
-			if (needsCacheRestore) {
-				restoreAppsFromCache(context, hideApps);
+			try {
+				runIndex(context, newApps, oldApps, needsCacheRestore,
+						packageRestriction, userRestriction);
+			} catch (RuntimeException e) {
+				// Don't block all future indexing.
+				handler.post(() -> {
+					indexing = false;
+					propagateUpdate();
+				});
+				throw e;
 			}
-			indexApps(context,
-					packageRestriction,
-					userRestriction,
-					hideApps,
-					newApps);
-			injectPinnedShortcuts(context, newApps, hideApps);
-			int reconciliation = reconcileChangedPackage(
-					newApps,
-					oldPackageApps,
-					packageRestriction,
-					userRestriction);
-			Database database = PieLauncherApp.getDatabase(context);
-			Map<LauncherItemKey, AppIcon> newIcons = new HashMap<>();
-			for (Map.Entry<LauncherItemKey, AppIcon> entry : newApps.entrySet()) {
-				if (entry.getValue() != oldApps.get(entry.getKey())) {
-					newIcons.put(entry.getKey(), entry.getValue());
-				}
+		});
+		return true;
+	}
+
+	private void runIndex(
+			Context context,
+			AppSnapshot newApps,
+			AppSnapshot oldApps,
+			boolean needsCacheRestore,
+			String packageRestriction,
+			UserHandle userRestriction) {
+		hiddenAppsStorage.restore(context);
+		HashSet<ComponentName> hideApps = hiddenAppsStorage.copyComponentNames();
+		hideApps.add(new ComponentName(context, HomeActivity.class));
+		Map<LauncherItemKey, AppIcon> oldPackageApps =
+				getPackageApps(oldApps, packageRestriction, userRestriction);
+		if (needsCacheRestore) {
+			restoreAppsFromCache(context, hideApps);
+		}
+		indexApps(context,
+				packageRestriction,
+				userRestriction,
+				hideApps,
+				newApps);
+		injectPinnedShortcuts(context, newApps, hideApps);
+		int reconciliation = reconcileChangedPackage(
+				newApps,
+				oldPackageApps,
+				packageRestriction,
+				userRestriction);
+		Database database = PieLauncherApp.getDatabase(context);
+		Map<LauncherItemKey, AppIcon> newIcons = new HashMap<>();
+		for (Map.Entry<LauncherItemKey, AppIcon> entry : newApps.entrySet()) {
+			if (entry.getValue() != oldApps.get(entry.getKey())) {
+				newIcons.put(entry.getKey(), entry.getValue());
 			}
-			database.restoreFrecency(context, newIcons);
-			database.restoreSearchPicks(context, newIcons);
-			Menus menus = compileMenus(context, newApps);
-			removeObsoletePackageKeys(newApps, oldPackageApps,
-					packageRestriction);
-			if ((reconciliation & RECONCILED_MENU) != 0) {
-				MenuStorage.store(context, MENU_PRIMARY, menus.primary);
-				MenuStorage.store(context, MENU_SECONDARY, menus.secondary);
-			}
+		}
+		database.restoreFrecency(context, newIcons);
+		database.restoreSearchPicks(context, newIcons);
+		Menus menus = compileMenus(context, newApps);
+		removeObsoletePackageKeys(newApps, oldPackageApps,
+				packageRestriction);
+		if ((reconciliation & RECONCILED_MENU) != 0) {
+			MenuStorage.store(context, MENU_PRIMARY, menus.primary);
+			MenuStorage.store(context, MENU_SECONDARY, menus.secondary);
+		}
+		try {
 			if (packageRestriction == null) {
 				database.replaceAllApps(context, newApps);
 			} else {
@@ -435,13 +459,15 @@ public class Apps {
 						userRestriction,
 						newApps);
 			}
-			handler.post(() -> updateApps(context, newApps, menus, true));
-			if ((reconciliation & RETRY_PACKAGE) != 0) {
-				handler.postDelayed(() -> updatePackageAsync(context,
-						packageRestriction, userRestriction), 1000L);
-			}
-		});
-		return true;
+		} catch (SQLException e) {
+			// The cache only speeds up the next start, so show the
+			// indexed apps even if it can't be written (e.g. disk full).
+		}
+		handler.post(() -> updateApps(context, newApps, menus, true));
+		if ((reconciliation & RETRY_PACKAGE) != 0) {
+			handler.postDelayed(() -> updatePackageAsync(context,
+					packageRestriction, userRestriction), 1000L);
+		}
 	}
 
 	private static Map<LauncherItemKey, AppIcon> getPackageApps(
