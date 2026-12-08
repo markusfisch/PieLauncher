@@ -24,7 +24,9 @@ public class ConfigurationChangedReceiver extends BroadcastReceiver {
 		}
 		String action = intent.getAction();
 		if (Intent.ACTION_LOCALE_CHANGED.equals(action)) {
-			PieLauncherApp.apps.indexAppsAsync(context);
+			// Use `updateIconsAsync()` so the request isn't lost when
+			// indexing is already running with the old locale.
+			PieLauncherApp.apps.updateIconsAsync(context);
 		} else if (Intent.ACTION_CONFIGURATION_CHANGED.equals(action)) {
 			// Only index on color changes. `ACTION_CONFIGURATION_CHANGED`
 			// is sent for all kinds of changes and indexing should be
