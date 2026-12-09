@@ -10,6 +10,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.Html;
 import android.text.Spanned;
+import android.text.TextUtils;
 import android.view.View;
 import android.view.Window;
 import android.widget.TextView;
@@ -442,10 +443,12 @@ public class PreferencesActivity extends Activity {
 		} else {
 			return null;
 		}
+		// Escape because values may come from other apps, like the
+		// names of icon packs.
 		String html = "<big><font color=\"#ffffff\">" +
-				context.getString(labelId) +
+				TextUtils.htmlEncode(context.getString(labelId)) +
 				"</font></big><br/>" +
-				valueString;
+				TextUtils.htmlEncode(valueString);
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
 			return Html.fromHtml(html);
 		} else {
