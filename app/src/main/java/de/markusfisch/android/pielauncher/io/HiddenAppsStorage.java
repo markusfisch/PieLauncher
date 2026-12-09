@@ -40,8 +40,11 @@ public class HiddenAppsStorage {
 			Runnable onDone) {
 		Context appContext = context.getApplicationContext();
 		PieLauncherApp.getDatabase(appContext).execute(() -> {
-			removeAndStore(appContext, packageName);
-			new Handler(Looper.getMainLooper()).post(onDone);
+			try {
+				removeAndStore(appContext, packageName);
+			} finally {
+				new Handler(Looper.getMainLooper()).post(onDone);
+			}
 		});
 	}
 

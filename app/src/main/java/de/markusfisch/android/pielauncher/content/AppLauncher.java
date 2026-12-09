@@ -244,9 +244,12 @@ public class AppLauncher {
 	public static boolean isPrivateProfileLocked(
 			Context context,
 			UserHandle userHandle) {
-		return Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
-				userHandle != null &&
-				getUserManager(context).isQuietModeEnabled(userHandle);
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N ||
+				userHandle == null) {
+			return false;
+		}
+		UserManager um = getUserManager(context);
+		return um != null && um.isQuietModeEnabled(userHandle);
 	}
 
 	public static boolean isPrivateProfile(
