@@ -1602,6 +1602,10 @@ public class AppPieView extends View {
 	}
 
 	private boolean launchAppShortcutAt(Context context, int x, int y) {
+		// May have changed since appShortcutsVisible was last updated.
+		if (appShortcuts == null) {
+			return false;
+		}
 		for (Apps.AppIcon shortcut : appShortcuts) {
 			if (shortcut.hitRect.contains(x, y)) {
 				if (AppLauncher.launchApp(context, shortcut) &&
