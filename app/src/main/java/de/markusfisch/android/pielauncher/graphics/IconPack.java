@@ -55,7 +55,9 @@ public class IconPack {
 					packageName);
 			try {
 				return id > 0 ? resources.getDrawable(id) : null;
-			} catch (NotFoundException e) {
+			} catch (RuntimeException e) {
+				// Not only NotFoundException; a broken drawable in a
+				// pack must not break indexing.
 				return null;
 			}
 		}

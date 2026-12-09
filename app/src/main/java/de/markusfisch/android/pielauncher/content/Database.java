@@ -302,14 +302,18 @@ public class Database {
 				if (bitmap == null) {
 					continue;
 				}
-				Drawable mappedIcon = PieLauncherApp.iconPack.getIcon(
-						componentName);
-				if (mappedIcon != null) {
-					Bitmap mappedBitmap = Converter.getBitmapFromDrawable(
-							mappedIcon);
-					if (mappedBitmap != null) {
-						bitmap = mappedBitmap;
+				try {
+					Drawable mappedIcon = PieLauncherApp.iconPack.getIcon(
+							componentName);
+					if (mappedIcon != null) {
+						Bitmap mappedBitmap = Converter.getBitmapFromDrawable(
+								mappedIcon);
+						if (mappedBitmap != null) {
+							bitmap = mappedBitmap;
+						}
 					}
+				} catch (RuntimeException e) {
+					// Keep the stored icon of the shortcut.
 				}
 				UserHandle userHandle = null;
 				long serialNumber = cursor.getLong(1);

@@ -1039,15 +1039,19 @@ public class Apps {
 		drawerPackageName = appPackageName + ".drawer";
 		ComponentName componentName = new ComponentName(
 				drawerPackageName, "Drawer");
-		Drawable icon = PieLauncherApp.iconPack.getIcon(componentName);
-		if (icon == null) {
-			icon = Converter.getDrawable(
-					context.getResources(), R.drawable.ic_drawer);
+		Drawable icon = getIconPackIcon(componentName);
+		if (icon != null) {
+			try {
+				return addApp(allApps, componentName, "Drawer", icon, null);
+			} catch (RuntimeException e) {
+				// Fall through to use the default drawer icon.
+			}
 		}
 		return addApp(allApps,
 				componentName,
 				"Drawer",
-				icon,
+				Converter.getDrawable(context.getResources(),
+						R.drawable.ic_drawer),
 				null);
 	}
 
