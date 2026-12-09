@@ -2,26 +2,49 @@ package de.markusfisch.android.pielauncher.io;
 
 import android.content.ComponentName;
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 
 import java.util.HashSet;
 import java.util.Iterator;
 
 import de.markusfisch.android.pielauncher.app.PieLauncherApp;
+import de.markusfisch.android.pielauncher.content.Database;
 
 public class HiddenAppsStorage {
 	public final HashSet<ComponentName> componentNames = new HashSet<>();
 
 	private boolean restored = false;
 
-	public void addAndStore(Context context, ComponentName componentName) {
-		// Make sure store() doesn't overwrite what hasn't been restored yet.
-		restore(context);
-		synchronized (this) {
-			componentNames.add(componentName);
-		}
-		store(context);
+	// Runs on the database executor because restoring may read the
+	// database. Indexing queued after this call sees the change.
+	public void addAsync(Context context, ComponentName componentName) {
+		Context appContext = context.getApplicationContext();
+		PieLauncherApp.getDatabase(appContext).execute(() -> {
+			// Make sure store() doesn't overwrite what hasn't been
+			// restored yet.
+			restore(appContext);
+			synchronized (this) {
+				componentNames.add(componentName);
+			}
+			store(appContext);
+		});
 	}
 
+	// Runs on the database executor like addAsync() and invokes onDone
+	// on the UI thread when done.
+	public void removeAsync(
+			Context context,
+			String packageName,
+			Runnable onDone) {
+		Context appContext = context.getApplicationContext();
+		PieLauncherApp.getDatabase(appContext).execute(() -> {
+			removeAndStore(appContext, packageName);
+			new Handler(Looper.getMainLooper()).post(onDone);
+		});
+	}
+
+	// Must be called on the database executor.
 	public void removeAndStore(Context context, String packageName) {
 		// Make sure store() doesn't overwrite what hasn't been restored yet.
 		restore(context);
@@ -53,7 +76,14 @@ public class HiddenAppsStorage {
 	}
 
 	public void store(Context context) {
-		PieLauncherApp.getDatabase(context).storeHiddenApps(copyComponentNames());
+		Database database = PieLauncherApp.getDatabase(context);
+		if (Looper.myLooper() == Looper.getMainLooper()) {
+			// Copy on the executor so changes queued before are included.
+			database.execute(() -> database.storeHiddenApps(
+					copyComponentNames()));
+		} else {
+			database.storeHiddenApps(copyComponentNames());
+		}
 	}
 
 	public synchronized HashSet<ComponentName> copyComponentNames() {

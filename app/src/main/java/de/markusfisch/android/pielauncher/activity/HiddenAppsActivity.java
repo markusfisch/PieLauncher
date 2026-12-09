@@ -180,10 +180,15 @@ public class HiddenAppsActivity extends Activity {
 					try {
 						switch (which) {
 							case 0:
-								PieLauncherApp.apps.hiddenAppsStorage.removeAndStore(
-										this, componentName.getPackageName());
+								PieLauncherApp.apps.hiddenAppsStorage.removeAsync(
+										this, componentName.getPackageName(), () -> {
+											// This activity may have been
+											// destroyed in the meantime.
+											if (!executor.isShutdown()) {
+												loadHiddenApps();
+											}
+										});
 								PieLauncherApp.apps.updateIconsAsync(this);
-								loadHiddenApps();
 								break;
 							case 1:
 								if (AppLauncher.HAS_LAUNCHER_APP) {
