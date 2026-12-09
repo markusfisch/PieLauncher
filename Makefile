@@ -8,6 +8,9 @@ debug:
 lint:
 	./gradlew lintDebug
 
+test:
+	./gradlew testDebugUnitTest
+
 infer: clean
 	infer -- ./gradlew assembleDebug
 

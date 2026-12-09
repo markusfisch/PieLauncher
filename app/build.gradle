@@ -43,6 +43,15 @@ android {
 			excludes += 'kotlin/**'
 		}
 	}
+
+	testOptions {
+		// Android classes like Rect are only stubs in unit tests.
+		unitTests.returnDefaultValues = true
+	}
+}
+
+dependencies {
+	testImplementation 'junit:junit:4.13.2'
 }
 
 androidComponents {
