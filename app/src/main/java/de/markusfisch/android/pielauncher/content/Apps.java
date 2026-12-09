@@ -226,29 +226,34 @@ public class Apps {
 		}
 		Context appContext = context.getApplicationContext();
 		PieLauncherApp.getDatabase(context).execute(() -> {
-			hiddenAppsStorage.removeAndStore(appContext, packageName);
-			PieLauncherApp.getDatabase(appContext).removePackage(
-					appContext, packageName, userHandle);
-			handler.post(() -> {
-				// Cancel a drag before removing icons so its backup cannot
-				// put an uninstalled app back into the menu.
-				if (editingMenu && updateListener != null) {
-					updateListener.onProfilesChanged();
-				}
-				removePackageFromApps(apps, packageName, userHandle,
-						true);
-				removePackageFromPieMenu(menuPrimary, packageName,
-						userHandle);
-				removePackageFromPieMenu(menuSecondary, packageName,
-						userHandle);
-				if (indexing) {
-					// An index that started before this removal still has
-					// the package in its snapshot and would restore it.
-					fullIndexPending = true;
-				}
-				propagateUpdate();
-			});
+			try {
+				hiddenAppsStorage.removeAndStore(appContext, packageName);
+				PieLauncherApp.getDatabase(appContext).removePackage(
+						appContext, packageName, userHandle);
+			} finally {
+				// Remove the package from the UI even if the database
+				// couldn't be updated.
+				handler.post(() -> removePackageFromUi(packageName,
+						userHandle));
+			}
 		});
+	}
+
+	private void removePackageFromUi(String packageName, UserHandle userHandle) {
+		// Cancel a drag before removing icons so its backup cannot
+		// put an uninstalled app back into the menu.
+		if (editingMenu && updateListener != null) {
+			updateListener.onProfilesChanged();
+		}
+		removePackageFromApps(apps, packageName, userHandle, true);
+		removePackageFromPieMenu(menuPrimary, packageName, userHandle);
+		removePackageFromPieMenu(menuSecondary, packageName, userHandle);
+		if (indexing) {
+			// An index that started before this removal still has
+			// the package in its snapshot and would restore it.
+			fullIndexPending = true;
+		}
+		propagateUpdate();
 	}
 
 	// Loads the app shortcuts (e.g. "New incognito tab") of the given app.
