@@ -1904,6 +1904,9 @@ public class AppPieView extends View {
 		// well on low-end devices and doing it manually gives us more control.
 		int innerWidth = viewWidth - listPadding * 2;
 		int columns = Math.min(5, innerWidth / (iconSize + spaceBetween));
+		if (columns < 1) {
+			return false;
+		}
 		boolean showAppNames = showAppNames();
 		int iconAndTextHeight = iconSize + (showAppNames
 				? iconTextPadding + Math.round(textHeight)
