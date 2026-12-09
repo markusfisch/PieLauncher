@@ -1,6 +1,6 @@
 buildscript {
 	ext {
-		tools_version = '9.5.1'
+		tools_version = '9.5.3'
 		sdk_version = 37
 	}
 
