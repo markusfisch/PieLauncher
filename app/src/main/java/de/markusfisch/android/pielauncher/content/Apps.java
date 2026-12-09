@@ -124,7 +124,8 @@ public class Apps {
 	private final Set<LauncherItemKey> removedPinnedShortcuts = new HashSet<>();
 
 	private UpdateListener updateListener;
-	private String drawerPackageName;
+	// Written while indexing but also read on the UI thread.
+	private volatile String drawerPackageName;
 	private boolean indexing = false;
 	private boolean editingMenu;
 	private boolean fullIndexPending;

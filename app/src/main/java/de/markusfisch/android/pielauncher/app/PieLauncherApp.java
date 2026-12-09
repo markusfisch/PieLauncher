@@ -39,7 +39,7 @@ public class PieLauncherApp extends Application {
 	// The application context may be initialized before that when this
 	// app is started at boot, but before the user has (initially) unlocked
 	// the device (and encrypted storage with it).
-	public static Preferences getPrefs(Context context) {
+	public static synchronized Preferences getPrefs(Context context) {
 		if (prefs == null) {
 			prefs = new Preferences(context.getApplicationContext());
 		}
