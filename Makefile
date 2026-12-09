@@ -14,10 +14,10 @@ test:
 infer: clean
 	infer -- ./gradlew assembleDebug
 
-release: lint
+release: lint test
 	./gradlew assembleRelease
 
-bundle: lint
+bundle: lint test
 	./gradlew bundleRelease
 
 install:
