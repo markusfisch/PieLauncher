@@ -84,10 +84,8 @@ public class AppSearch {
 			String query,
 			Preferences prefs,
 			int appSorting) {
-		if (repo.isIndexing()) {
-			return null;
-		}
-
+		// Don't wait for indexing because the apps are only ever replaced
+		// as a whole on the UI thread, so they're always consistent.
 		UserHandle privateUser = AppLauncher.findPrivateProfileUser(context);
 		boolean privateOnly = false;
 

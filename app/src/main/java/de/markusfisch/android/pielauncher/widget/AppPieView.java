@@ -527,7 +527,10 @@ public class AppPieView extends View {
 		boolean invalidate = drawPieMenu(pieCanvas, fPie, now, ad);
 		drawRenderNode(pieRenderNode, canvas);
 
-		if (PieLauncherApp.apps.isIndexing()) {
+		// The list shows the previous apps while indexing, so only
+		// show the tip there if there's nothing to show yet.
+		if (PieLauncherApp.apps.isIndexing() &&
+				(mode != MODE_LIST || PieLauncherApp.apps.isEmpty())) {
 			drawTip(canvas, loadingTip);
 		}
 
