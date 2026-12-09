@@ -717,7 +717,7 @@ public class Database {
 		appIcon.frecencyScore = score;
 		appIcon.frecencyUpdatedAt = now;
 		UserHandle user = appIcon.userHandle;
-		executor.execute(() -> {
+		execute(() -> {
 			try {
 				putUserSerial(this.context, values, user);
 				openHelper.getWritableDatabase().insertWithOnConflict(
@@ -753,7 +753,7 @@ public class Database {
 		values.put(SCORE, pick.score);
 		values.put(UPDATED_AT, now);
 		UserHandle user = appIcon.userHandle;
-		executor.execute(() -> {
+		execute(() -> {
 			try {
 				putUserSerial(this.context, values, user);
 				SQLiteDatabase db = openHelper.getWritableDatabase();
