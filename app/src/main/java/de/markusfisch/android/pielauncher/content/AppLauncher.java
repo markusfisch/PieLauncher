@@ -82,14 +82,20 @@ public class AppLauncher {
 			launchAppInfo(context, icon.shortcutPackage);
 			return;
 		}
-		if (HAS_LAUNCHER_APP) {
+		if (!HAS_LAUNCHER_APP) {
+			launchAppInfo(context, icon.componentName.getPackageName());
+			return;
+		}
+		try {
 			getLauncherApps(context).startAppDetailsActivity(
 					icon.componentName,
 					icon.userHandle,
 					icon.rect,
 					null);
-		} else {
-			launchAppInfo(context, icon.componentName.getPackageName());
+		} catch (Exception e) {
+			// E.g. ActivityNotFoundException or SecurityException if the
+			// app or its profile isn't available anymore.
+			Toaster.toast(context, R.string.activity_not_enabled);
 		}
 	}
 
@@ -98,7 +104,12 @@ public class AppLauncher {
 				Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
 		intent.addCategory(Intent.CATEGORY_DEFAULT);
 		intent.setData(Uri.parse("package:" + packageName));
-		context.startActivity(intent);
+		try {
+			context.startActivity(intent);
+		} catch (Exception e) {
+			// Some devices don't have an app details activity.
+			Toaster.toast(context, R.string.activity_not_enabled);
+		}
 	}
 
 	@SuppressLint("UseRequiresApi")
