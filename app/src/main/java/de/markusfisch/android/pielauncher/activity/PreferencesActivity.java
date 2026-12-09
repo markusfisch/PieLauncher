@@ -377,14 +377,14 @@ public class PreferencesActivity extends Activity {
 			Initializer initializer) {
 		if (initializer != null) {
 			// Run on the database executor because initializers may
-			// change state that is also changed while indexing.
+			// change state that is also changed while indexing. As
+			// that may take a while, show the current options until
+			// the initializer is done.
 			PieLauncherApp.getDatabase(this).execute(() -> {
 				initializer.onInit();
 				handler.post(() -> initPreference(
 						tv, titleId, options, getter, setter, null));
 			});
-			updatePreference(tv, titleId, R.string.tip_loading);
-			return;
 		}
 		Map<T, G> optionsMap = options.onGetOptions();
 		tv.setOnClickListener(v -> {
