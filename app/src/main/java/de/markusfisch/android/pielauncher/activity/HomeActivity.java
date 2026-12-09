@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -193,7 +194,7 @@ public class HomeActivity extends Activity {
 					// (by pressing the home button) and _not_ if onPause()
 					// was triggered by pressing the overview button and
 					// *then* the home button.
-					System.currentTimeMillis() - pausedAt < 100) {
+					SystemClock.uptimeMillis() - pausedAt < 100) {
 				// onNewIntent() is always followed by onResume()
 				showAllAppsOnResume = true;
 			}
@@ -240,7 +241,7 @@ public class HomeActivity extends Activity {
 	@Override
 	protected void onPause() {
 		super.onPause();
-		pausedAt = System.currentTimeMillis();
+		pausedAt = SystemClock.uptimeMillis();
 	}
 
 	@Override
