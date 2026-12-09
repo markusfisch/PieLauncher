@@ -193,7 +193,6 @@ public class IconPack {
 	// Only used on the database executor.
 	private Map<String, String> componentToDrawableNames =
 			Collections.emptyMap();
-	private PackageManager packageManager;
 
 	public boolean hasPacks() {
 		return !packs.isEmpty();
@@ -298,7 +297,6 @@ public class IconPack {
 			pack.loadComponentAndDrawableNames(names);
 		}
 		componentToDrawableNames = names;
-		packageManager = pm;
 		selectedPack = pack;
 	}
 
@@ -321,11 +319,6 @@ public class IconPack {
 			return null;
 		}
 		if (drawableName == null) {
-			Intent intent = packageManager.getLaunchIntentForPackage(
-					componentName.getPackageName());
-			if (intent == null) {
-				return null;
-			}
 			drawableName = componentToDrawableNames.get(
 					componentName.flattenToShortString());
 		}
