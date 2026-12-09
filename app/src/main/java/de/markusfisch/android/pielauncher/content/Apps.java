@@ -860,14 +860,14 @@ public class Apps {
 			if (hideApps.contains(componentName)) {
 				continue;
 			}
-			Drawable icon = PieLauncherApp.iconPack.getIcon(componentName);
-			if (icon == null) {
-				icon = info.loadIcon(pm);
-			}
-			addApp(allApps,
+			addAppSafely(allApps,
+					pm,
 					componentName,
-					info.loadLabel(pm).toString(),
-					icon,
+					() -> info.loadLabel(pm).toString(),
+					() -> {
+						Drawable icon = getIconPackIcon(componentName);
+						return icon != null ? icon : info.loadIcon(pm);
+					},
 					null);
 		}
 	}
@@ -891,6 +891,7 @@ public class Apps {
 		if (la == null || profiles.isEmpty()) {
 			return;
 		}
+		PackageManager pm = context.getPackageManager();
 		// If packageNameRestriction == null and userHandleRestriction != null
 		// apps was cleared and all profiles will be indexed.
 		for (UserHandle profile : profiles) {
@@ -905,15 +906,14 @@ public class Apps {
 				if (hideApps.contains(componentName)) {
 					continue;
 				}
-				Drawable icon = PieLauncherApp.iconPack.getIcon(componentName);
-				if (icon == null &&
-						(icon = getBadgedIcon(info)) == null) {
-					continue;
-				}
-				addApp(allApps,
+				addAppSafely(allApps,
+						pm,
 						componentName,
-						info.getLabel().toString(),
-						icon,
+						() -> info.getLabel().toString(),
+						() -> {
+							Drawable icon = getIconPackIcon(componentName);
+							return icon != null ? icon : getBadgedIcon(info);
+						},
 						profile);
 			}
 		}
@@ -932,6 +932,54 @@ public class Apps {
 			} catch (Exception e2) {
 				return null;
 			}
+		}
+	}
+
+	private interface Loader<T> {
+		T load();
+	}
+
+	// A single broken app must not abort indexing all other apps. Fall
+	// back to the package name and the default icon instead of skipping
+	// the app because skipped apps would also be dropped from the menus.
+	private static void addAppSafely(
+			Map<LauncherItemKey, AppIcon> allApps,
+			PackageManager pm,
+			ComponentName componentName,
+			Loader<String> labelLoader,
+			Loader<Drawable> iconLoader,
+			UserHandle userHandle) {
+		String label = loadSafely(labelLoader);
+		if (label == null) {
+			label = componentName.getPackageName();
+		}
+		Drawable icon = loadSafely(iconLoader);
+		if (icon != null) {
+			try {
+				addApp(allApps, componentName, label, icon, userHandle);
+				return;
+			} catch (RuntimeException e) {
+				// Fall through to use the default icon.
+			}
+		}
+		addApp(allApps, componentName, label, pm.getDefaultActivityIcon(),
+				userHandle);
+	}
+
+	private static <T> T loadSafely(Loader<T> loader) {
+		try {
+			return loader.load();
+		} catch (RuntimeException e) {
+			return null;
+		}
+	}
+
+	private static Drawable getIconPackIcon(ComponentName componentName) {
+		try {
+			return PieLauncherApp.iconPack.getIcon(componentName);
+		} catch (RuntimeException e) {
+			// Fall back to the icon of the app.
+			return null;
 		}
 	}
 
