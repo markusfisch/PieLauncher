@@ -661,22 +661,27 @@ public class Apps {
 		if (label == null || label.length() < 1) {
 			label = shortcutPackage;
 		}
-		Drawable drawable = null;
+		Bitmap bitmap = null;
 		try {
-			drawable = la.getShortcutIconDrawable(info,
+			Drawable drawable = la.getShortcutIconDrawable(info,
 					context.getResources().getDisplayMetrics().densityDpi);
+			if (drawable != null) {
+				bitmap = Converter.getBitmapFromDrawable(drawable);
+			}
 		} catch (Exception e) {
 			// Fall through to the owning app's icon.
 		}
-		if (drawable == null) {
+		if (bitmap == null) {
 			try {
-				drawable = context.getPackageManager()
-						.getApplicationIcon(shortcutPackage);
-			} catch (PackageManager.NameNotFoundException e) {
+				bitmap = Converter.getBitmapFromDrawable(context
+						.getPackageManager()
+						.getApplicationIcon(shortcutPackage));
+			} catch (PackageManager.NameNotFoundException |
+					RuntimeException e) {
+				// Skip just this shortcut.
 				return null;
 			}
 		}
-		Bitmap bitmap = Converter.getBitmapFromDrawable(drawable);
 		if (bitmap == null) {
 			return null;
 		}
