@@ -291,8 +291,9 @@ public class Apps {
 			String packageName,
 			UserHandle userHandle) {
 		if (!indexAppsAsync(context, packageName, userHandle)) {
+			Context appContext = context.getApplicationContext();
 			handler.postDelayed(() -> updatePackageAsync(
-					context, packageName, userHandle), 1000L);
+					appContext, packageName, userHandle), 1000L);
 		}
 	}
 
@@ -384,6 +385,8 @@ public class Apps {
 			return false;
 		}
 		indexing = true;
+		// Don't keep an activity alive while indexing.
+		Context appContext = context.getApplicationContext();
 		AppSnapshot newApps = new AppSnapshot();
 		final boolean needsCacheRestore =
 				apps.isEmpty() && packageNameRestriction == null;
@@ -411,16 +414,16 @@ public class Apps {
 			// No need to call removePackageFromPieMenu() because the
 			// menu will be re-created by getPrimaryMenu() after indexing.
 		}
-		PieLauncherApp.getDatabase(context).execute(() -> {
+		PieLauncherApp.getDatabase(appContext).execute(() -> {
 			try {
-				runIndex(context, newApps, oldApps, needsCacheRestore,
+				runIndex(appContext, newApps, oldApps, needsCacheRestore,
 						packageRestriction, userRestriction);
 			} catch (RuntimeException e) {
 				// Don't block all future indexing.
 				handler.post(() -> {
 					indexing = false;
 					propagateUpdate();
-					startPendingFullIndex(context);
+					startPendingFullIndex(appContext);
 				});
 				throw e;
 			}

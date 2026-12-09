@@ -10,6 +10,7 @@ import android.os.UserHandle;
 import android.os.UserManager;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 public class LauncherItemKey {
 	public final ComponentName componentName;
@@ -59,19 +60,14 @@ public class LauncherItemKey {
 			return false;
 		}
 		LauncherItemKey key = (LauncherItemKey) o;
-		return equals(componentName, key.componentName) &&
-				equals(userHandle, key.userHandle);
+		// D8 backports Objects.equals() for older devices.
+		return Objects.equals(componentName, key.componentName) &&
+				Objects.equals(userHandle, key.userHandle);
 	}
 
 	@Override
 	public int hashCode() {
 		return cachedHashCode;
-	}
-
-	private static boolean equals(Object a, Object b) {
-		// Objects.equals() would require minSDK 19.
-		//noinspection EqualsReplaceableByObjectsCall
-		return a == b || (a != null && a.equals(b));
 	}
 
 	@SuppressLint("UseRequiresApi")
@@ -120,8 +116,10 @@ public class LauncherItemKey {
 		sb.append(componentName.flattenToString());
 		if (!Process.myUserHandle().equals(userHandle)) {
 			sb.append("#");
-			sb.append(getUserManager(context).getSerialNumberForUser(
-					userHandle));
+			UserManager um = getUserManager(context);
+			// An unknown serial number is dropped when restoring, just
+			// like a profile that doesn't exist anymore.
+			sb.append(um != null ? um.getSerialNumberForUser(userHandle) : -1L);
 		}
 		return sb.toString();
 	}

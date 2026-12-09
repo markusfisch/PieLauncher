@@ -12,7 +12,8 @@ import de.markusfisch.android.pielauncher.app.PieLauncherApp;
 import de.markusfisch.android.pielauncher.content.Database;
 
 public class HiddenAppsStorage {
-	public final HashSet<ComponentName> componentNames = new HashSet<>();
+	// Only access while synchronized on this.
+	private final HashSet<ComponentName> componentNames = new HashSet<>();
 
 	private boolean restored = false;
 
