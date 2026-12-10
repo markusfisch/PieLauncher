@@ -1038,6 +1038,9 @@ public class AppPieView extends View {
 				highlightRunnable = () -> {
 					highlightedIcon = appIcon;
 					highlightedFrom = SystemClock.uptimeMillis();
+					// Start the animation now and not only when the
+					// next touch event happens to trigger a redraw.
+					invalidate();
 				};
 				postDelayed(highlightRunnable, longPressTimeout >> 1);
 
