@@ -787,7 +787,6 @@ public class PreferencesActivity extends Activity {
 	private static Map<Integer, Integer> getIconPressOptions() {
 		Map<Integer, Integer> map = new LinkedHashMap<>();
 		map.put(Preferences.ICON_PRESS_DEFAULT, R.string.icon_press_default);
-		map.put(Preferences.ICON_PRESS_LONGER, R.string.icon_press_longer);
 		map.put(Preferences.ICON_PRESS_MENU, R.string.icon_press_menu);
 		map.put(Preferences.ICON_LOCK_MENU, R.string.icon_lock_menu);
 		return map;

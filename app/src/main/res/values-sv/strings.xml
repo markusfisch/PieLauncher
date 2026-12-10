@@ -106,7 +106,6 @@
 	<string name="alternate_menu_last_used">Senast använda appar</string>
 	<string name="icon_press">Långtryckning</string>
 	<string name="icon_press_default">Visa alternativ, dra för att lägga till i cirkelmenyn (standard)</string>
-	<string name="icon_press_longer">Kräver långvarig tryckning</string>
 	<string name="icon_press_menu">Visa snabbmeny</string>
 	<string name="icon_lock_menu">Inaktiverad</string>
 	<string name="category_advanced">Avancerat</string>

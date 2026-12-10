@@ -110,7 +110,6 @@
 	<string name="alternate_menu_last_used">Last used apps</string>
 	<string name="icon_press">Long press</string>
 	<string name="icon_press_default">Shows options, drag to add to the pie menu (Default)</string>
-	<string name="icon_press_longer">Requires prolonged pressing</string>
 	<string name="icon_press_menu">Show pop-up menu</string>
 	<string name="icon_lock_menu">Disabled</string>
 	<string name="category_advanced">Advanced</string>

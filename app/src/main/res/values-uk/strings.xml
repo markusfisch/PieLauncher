@@ -106,7 +106,6 @@
 	<string name="alternate_menu_last_used">Нещодавно використані застосунки</string>
 	<string name="icon_press">Тривале натискання</string>
 	<string name="icon_press_default">Показує дії, перетягування додає до меню (за замовчуванням)</string>
-	<string name="icon_press_longer">Вимагає тривалого натискання</string>
 	<string name="icon_press_menu">Показати спливаюче меню</string>
 	<string name="icon_lock_menu">Вимкнено</string>
 	<string name="category_advanced">Розширені налаштування</string>

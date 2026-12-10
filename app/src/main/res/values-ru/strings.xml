@@ -106,7 +106,6 @@
 	<string name="alternate_menu_last_used">Недавно использованные приложения</string>
 	<string name="icon_press">Длительное нажатие</string>
 	<string name="icon_press_default">Показывает действия, перетаскивание добавляет в меню (Стандартно)</string>
-	<string name="icon_press_longer">Добавляет приложение в меню (С задержкой)</string>
 	<string name="icon_press_menu">Показывает всплывающее меню</string>
 	<string name="icon_lock_menu">Отключено</string>
 	<string name="category_advanced">Дополнительные настройки</string>

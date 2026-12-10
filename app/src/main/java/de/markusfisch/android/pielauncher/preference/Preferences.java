@@ -38,7 +38,8 @@ public class Preferences {
 	public static final int SHOW_APP_NAMES_SEARCH = 1;
 	public static final int SHOW_APP_NAMES_NEVER = 2;
 	public static final int ICON_PRESS_DEFAULT = 0;
-	public static final int ICON_PRESS_LONGER = 1;
+	// Removed option to require a longer press. Must not be reused.
+	private static final int ICON_PRESS_LONGER = 1;
 	public static final int ICON_PRESS_MENU = 2;
 	public static final int ICON_LOCK_MENU = 3;
 	public static final int DARKEN_BACKGROUND_NONE = 0;
@@ -189,6 +190,9 @@ public class Preferences {
 		showAppNames = preferences.getInt(SHOW_APP_NAMES, showAppNames);
 		excludePie = preferences.getInt(EXCLUDE_PIE, excludePie);
 		iconPress = preferences.getInt(ICON_PRESS, iconPress);
+		if (iconPress == ICON_PRESS_LONGER) {
+			iconPress = ICON_PRESS_DEFAULT;
+		}
 		iconPack = preferences.getString(ICON_PACK, iconPack);
 		hapticFeedback = preferences.getInt(HAPTIC_FEEDBACK, hapticFeedback);
 		useLightDialogs = preferences.getBoolean(USE_LIGHT_DIALOGS,

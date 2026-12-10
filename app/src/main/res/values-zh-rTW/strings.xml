@@ -110,7 +110,6 @@
 	<string name="alternate_menu_last_used">最近使用的應用程式</string>
 	<string name="icon_press">長按</string>
 	<string name="icon_press_default">顯示選項，拖曳即可加入圓餅選單（預設）</string>
-	<string name="icon_press_longer">需要按住較長時間</string>
 	<string name="icon_press_menu">顯示彈出式選單</string>
 	<string name="icon_lock_menu">已停用</string>
 	<string name="category_advanced">進階</string>

@@ -327,9 +327,7 @@ public class AppPieView extends View {
 		minFlingVelocity = configuration.getScaledMinimumFlingVelocity();
 		maxFlingVelocity = configuration.getScaledMaximumFlingVelocity();
 		tapOrScrollTimeout = ViewConfiguration.getTapTimeout();
-		longPressTimeout = ViewConfiguration.getLongPressTimeout() *
-				(prefs.getIconPress() == Preferences.ICON_PRESS_LONGER
-						? 2L : 1L);
+		longPressTimeout = ViewConfiguration.getLongPressTimeout();
 		doubleTapTimeout = ViewConfiguration.getDoubleTapTimeout();
 		if (PieLauncherApp.apps.isEmpty()) {
 			PieLauncherApp.apps.indexAppsAsync(context);
