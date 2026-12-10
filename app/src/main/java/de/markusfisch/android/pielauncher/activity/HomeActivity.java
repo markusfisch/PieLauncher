@@ -29,6 +29,7 @@ import de.markusfisch.android.pielauncher.preference.Preferences;
 import de.markusfisch.android.pielauncher.view.SoftKeyboard;
 import de.markusfisch.android.pielauncher.view.SystemBars;
 import de.markusfisch.android.pielauncher.widget.AppPieView;
+import de.markusfisch.android.pielauncher.widget.Dialog;
 
 public class HomeActivity extends Activity {
 	private Preferences prefs;
@@ -75,11 +76,37 @@ public class HomeActivity extends Activity {
 
 	private void handleBack() {
 		if (pieView.inEditMode()) {
-			pieView.endEditMode();
-			showAllApps();
+			if (pieView.hasMenuChanges()) {
+				askToDiscardMenuChanges();
+			} else {
+				leaveEditMode(false);
+			}
 		} else {
 			hideAllApps();
 		}
+	}
+
+	private void askToDiscardMenuChanges() {
+		Dialog.newDialog(this)
+				.setMessage(R.string.discard_menu_changes)
+				.setPositiveButton(R.string.save_menu_changes,
+						(dialog, which) -> leaveEditMode(false))
+				.setNegativeButton(R.string.discard,
+						(dialog, which) -> leaveEditMode(true))
+				.show();
+	}
+
+	private void leaveEditMode(boolean discard) {
+		// The editor may have been closed while the dialog was shown.
+		if (!pieView.inEditMode()) {
+			return;
+		}
+		if (discard) {
+			pieView.cancelEditMode();
+		} else {
+			pieView.endEditMode();
+		}
+		showAllApps();
 	}
 
 	@Override

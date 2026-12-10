@@ -109,7 +109,7 @@
 	<string name="alternate_menu_all_apps">Todos os apps</string>
 	<string name="alternate_menu_last_used">Apps usados recentemente</string>
 	<string name="icon_press">Toque longo</string>
-	<string name="icon_press_default">Adiciona aplicativo ao menu Pie (Padrão)</string>
+	<string name="icon_press_default">Mostra opções, arraste para adicionar ao menu Pie (Padrão)</string>
 	<string name="icon_press_longer">Requer toque prolongado</string>
 	<string name="icon_press_menu">Mostrar o menu pop-up</string>
 	<string name="icon_lock_menu">Desativado</string>
@@ -127,6 +127,9 @@
 	<string name="reset">Redefinir</string>
 	<string name="edit_app">Editar aplicativo</string>
 	<string name="edit_pie_menu">Editar menu Pie</string>
+	<string name="discard_menu_changes">Descartar as alterações no menu Pie?</string>
+	<string name="save_menu_changes">Salvar</string>
+	<string name="discard">Descartar</string>
 	<string name="add_to_pie_menu">Adicionar ao menu Pie</string>
 	<string name="change_icon">Alterar ícone</string>
 	<string name="hidden_apps">Aplicativos ocultos</string>

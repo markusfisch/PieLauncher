@@ -105,7 +105,7 @@
 	<string name="alternate_menu_all_apps">Toutes les applis</string>
 	<string name="alternate_menu_last_used">Applications récemment utilisées</string>
 	<string name="icon_press">Appui long</string>
-	<string name="icon_press_default">Lancer l\'app dans le menu (par défaut)</string>
+	<string name="icon_press_default">Afficher les options, glisser pour ajouter au menu Pie (par défaut)</string>
 	<string name="icon_press_longer">Nécessite une pression prolongée</string>
 	<string name="icon_press_menu">Afficher un menu contextuel</string>
 	<string name="icon_lock_menu">Désactivé</string>
@@ -127,6 +127,9 @@
 	<string name="reset">Réinitialiser</string>
 	<string name="edit_app">Editer l\'app</string>
 	<string name="edit_pie_menu">Modifier le menu Pie</string>
+	<string name="discard_menu_changes">Annuler les modifications du menu Pie ?</string>
+	<string name="save_menu_changes">Enregistrer</string>
+	<string name="discard">Annuler les modifications</string>
 	<string name="add_to_pie_menu">Ajouter au menu</string>
 	<string name="change_icon">Changer d\'icône</string>
 	<string name="hidden_apps">Applications cachées</string>

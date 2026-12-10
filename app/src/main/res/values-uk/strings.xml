@@ -105,7 +105,7 @@
 	<string name="alternate_menu_all_apps">Усі застосунки</string>
 	<string name="alternate_menu_last_used">Нещодавно використані застосунки</string>
 	<string name="icon_press">Тривале натискання</string>
-	<string name="icon_press_default">Додає додаток до меню (за замовчуванням)</string>
+	<string name="icon_press_default">Показує дії, перетягування додає до меню (за замовчуванням)</string>
 	<string name="icon_press_longer">Вимагає тривалого натискання</string>
 	<string name="icon_press_menu">Показати спливаюче меню</string>
 	<string name="icon_lock_menu">Вимкнено</string>
@@ -127,6 +127,9 @@
 	<string name="reset">Скинути</string>
 	<string name="edit_app">Редагування програми</string>
 	<string name="edit_pie_menu">Редагувати кругове меню</string>
+	<string name="discard_menu_changes">Скасувати зміни кругового меню?</string>
+	<string name="save_menu_changes">Зберегти</string>
+	<string name="discard">Скасувати</string>
 	<string name="add_to_pie_menu">Додати в меню</string>
 	<string name="change_icon">Змінити значок</string>
 	<string name="hidden_apps">Приховані програми</string>

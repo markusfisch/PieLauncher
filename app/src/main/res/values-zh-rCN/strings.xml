@@ -105,7 +105,7 @@
 	<string name="alternate_menu_all_apps">所有应用</string>
 	<string name="alternate_menu_last_used">最近使用的应用</string>
 	<string name="icon_press">长按</string>
-	<string name="icon_press_default">在菜单中添加应用程序 (默认)</string>
+	<string name="icon_press_default">显示选项，拖动可添加到饼状菜单 (默认)</string>
 	<string name="icon_press_longer">需要长时间按压</string>
 	<string name="icon_press_menu">显示弹出菜单</string>
 	<string name="icon_lock_menu">已停用</string>
@@ -127,6 +127,9 @@
 	<string name="reset">重置</string>
 	<string name="edit_app">编辑应用程序</string>
 	<string name="edit_pie_menu">编辑饼状菜单</string>
+	<string name="discard_menu_changes">放弃对饼状菜单的更改？</string>
+	<string name="save_menu_changes">保存</string>
+	<string name="discard">放弃</string>
 	<string name="add_to_pie_menu">添加到菜单</string>
 	<string name="change_icon">更改图标</string>
 	<string name="hidden_apps">隐藏的应用程序</string>

@@ -105,7 +105,7 @@
 	<string name="alternate_menu_all_apps">Alla appar</string>
 	<string name="alternate_menu_last_used">Senast använda appar</string>
 	<string name="icon_press">Långtryckning</string>
-	<string name="icon_press_default">Lägg till app i cirkelmenyn (standard)</string>
+	<string name="icon_press_default">Visa alternativ, dra för att lägga till i cirkelmenyn (standard)</string>
 	<string name="icon_press_longer">Kräver långvarig tryckning</string>
 	<string name="icon_press_menu">Visa snabbmeny</string>
 	<string name="icon_lock_menu">Inaktiverad</string>
@@ -127,6 +127,9 @@
 	<string name="reset">Återställ</string>
 	<string name="edit_app">Redigera app</string>
 	<string name="edit_pie_menu">Redigera cirkelmenyn</string>
+	<string name="discard_menu_changes">Ignorera ändringarna i cirkelmenyn?</string>
+	<string name="save_menu_changes">Spara</string>
+	<string name="discard">Ignorera</string>
 	<string name="add_to_pie_menu">Lägg till i cirkelmenyn</string>
 	<string name="change_icon">Ändra ikon</string>
 	<string name="hidden_apps">Dolda appar</string>

@@ -105,7 +105,7 @@
 	<string name="alternate_menu_all_apps">Alle apps</string>
 	<string name="alternate_menu_last_used">Laatst gebruikte apps</string>
 	<string name="icon_press">Lang drukken</string>
-	<string name="icon_press_default">Voegt app toe aan het Pie menu (standaard)</string>
+	<string name="icon_press_default">Toont opties, slepen voegt toe aan het Pie menu (standaard)</string>
 	<string name="icon_press_longer">Vereist lang drukken</string>
 	<string name="icon_press_menu">Dialoogmenu openen</string>
 	<string name="icon_lock_menu">Uitgeschakeld</string>
@@ -127,6 +127,9 @@
 	<string name="reset">Herstellen</string>
 	<string name="edit_app">App bewerken</string>
 	<string name="edit_pie_menu">Pie menu bewerken</string>
+	<string name="discard_menu_changes">Wijzigingen aan het Pie menu verwerpen?</string>
+	<string name="save_menu_changes">Opslaan</string>
+	<string name="discard">Verwerpen</string>
 	<string name="add_to_pie_menu">Toevoegen aan Pie menu</string>
 	<string name="change_icon">Pictogram aanpassen</string>
 	<string name="hidden_apps">Verborgen apps</string>

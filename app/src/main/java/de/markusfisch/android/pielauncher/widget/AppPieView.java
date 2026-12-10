@@ -2,7 +2,6 @@ package de.markusfisch.android.pielauncher.widget;
 
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
-import android.app.Activity;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
@@ -92,6 +91,13 @@ public class AppPieView extends View {
 	private final Fade fadeList = new Fade();
 	private final Fade fadeEdit = new Fade();
 	private final ArrayList<Apps.AppIcon> backup = new ArrayList<>();
+	// State of both menus when the editor was opened to be able to
+	// discard all changes of an editing session.
+	private final ArrayList<Apps.AppIcon> sessionPrimary = new ArrayList<>();
+	private final ArrayList<Apps.AppIcon> sessionSecondary =
+			new ArrayList<>();
+	private final PieGeometry sessionPrimaryGeometry = new PieGeometry();
+	private final PieGeometry sessionSecondaryGeometry = new PieGeometry();
 	private final ArrayList<Apps.AppIcon> ungrabbedIcons = new ArrayList<>();
 	private final HashMap<Apps.AppIcon, List<Apps.AppIcon>> appShortcutsCache =
 			new HashMap<>();
@@ -181,6 +187,7 @@ public class AppPieView extends View {
 	private float twist;
 	private float minIconScale;
 	private float iconScale;
+	private int sessionOpenListWith;
 	private float dragDistance;
 	private float dragProgress;
 	private int maxScrollY;
@@ -427,6 +434,7 @@ public class AppPieView extends View {
 			PieLauncherApp.apps.endMenuEdit(getContext());
 		}
 		backup.clear();
+		clearSession();
 		ungrabbedIcons.clear();
 		releaseIcon();
 		setMenu(menuPrimary);
@@ -470,9 +478,48 @@ public class AppPieView extends View {
 				clamp(selectedApp, 0, getIconCount() - 1)));
 	}
 
+	public boolean hasMenuChanges() {
+		if (mode != MODE_EDIT) {
+			return false;
+		}
+		boolean primary = isPrimaryMenu();
+		PieGeometry current = new PieGeometry();
+		current.set(radius, twist, iconScale);
+		PieGeometry other = new PieGeometry();
+		other.load(!primary);
+		return !menuPrimary.equals(sessionPrimary) ||
+				!menuSecondary.equals(sessionSecondary) ||
+				!(primary ? sessionPrimaryGeometry : sessionSecondaryGeometry)
+						.equals(current) ||
+				!(primary ? sessionSecondaryGeometry : sessionPrimaryGeometry)
+						.equals(other) ||
+				prefs.openListWith() != sessionOpenListWith;
+	}
+
+	public void cancelEditMode() {
+		if (mode != MODE_EDIT) {
+			return;
+		}
+		menuPrimary.clear();
+		menuPrimary.addAll(sessionPrimary);
+		menuSecondary.clear();
+		menuSecondary.addAll(sessionSecondary);
+		sessionPrimaryGeometry.store(true);
+		sessionSecondaryGeometry.store(false);
+		if (prefs.openListWith() != sessionOpenListWith) {
+			prefs.setOpenListWith(sessionOpenListWith);
+		}
+		// Load the restored geometry of the current menu so
+		// endEditMode() stores the restored values.
+		applyPiePreferences();
+		updateChangePieIcons();
+		endEditMode();
+	}
+
 	public void endEditMode() {
 		storeMenu();
 		backup.clear();
+		clearSession();
 		ungrabbedIcons.clear();
 		releaseIcon();
 		fadeOutMode();
@@ -605,6 +652,10 @@ public class AppPieView extends View {
 			private long expandDownTime;
 			private Runnable highlightRunnable;
 			private Runnable longPressRunnable;
+			// Icon that was long pressed and is waiting for the touch to
+			// either move (to drag it into the pie menu) or to be lifted
+			// (to show the options for it).
+			private Apps.AppIcon longPressedIcon;
 			private Runnable performActionRunnable;
 			private int touchProfileGeneration;
 
@@ -699,16 +750,25 @@ public class AppPieView extends View {
 							expandPanel(v.getContext(), event);
 							spin(event);
 						} else if (mode == MODE_LIST) {
-							if (isScroll(event)) {
-								cancelLongPress();
-							}
-							if (!scrollAppShortcuts(event)) {
-								scroll(event);
+							if (longPressedIcon != null) {
+								dragLongPressedIcon(event);
+							} else {
+								if (isScroll(event)) {
+									cancelLongPress();
+								}
+								if (!scrollAppShortcuts(event)) {
+									scroll(event);
+								}
 							}
 						}
 						invalidate();
 						break;
 					case MotionEvent.ACTION_UP:
+						if (mode == MODE_LIST && longPressedIcon != null) {
+							showLongPressedIconOptions(v.getContext());
+							invalidate();
+							break;
+						}
 						if (mode == MODE_PIE) {
 							lastActionUp = event.getEventTime();
 							cancelSpin();
@@ -986,18 +1046,45 @@ public class AppPieView extends View {
 				longPressRunnable = () -> {
 					performHapticFeedbackIfAllowed(
 							HapticFeedbackConstants.LONG_PRESS);
+					longPressRunnable = null;
 					if (prefs.getIconPress() == Preferences.ICON_PRESS_MENU) {
+						cancelHighlight();
 						showIconOptions(context, appIcon);
 					} else {
-						addIconInteractively(appIcon);
+						// Keep the icon highlighted and wait for what
+						// happens next. Only moving the touch changes
+						// the menu so holding an icon too long by
+						// accident does no harm.
+						longPressedIcon = appIcon;
 					}
-					longPressRunnable = null;
-					cancelHighlight();
 				};
 				postDelayed(longPressRunnable, longPressTimeout);
 			}
 
+			private void dragLongPressedIcon(MotionEvent event) {
+				if (!isScroll(event)) {
+					return;
+				}
+				Apps.AppIcon appIcon = longPressedIcon;
+				cancelLongPress();
+				// The activity may have started to drag down the list
+				// with the same movement.
+				cancelDragDownList();
+				recycleVelocityTracker();
+				addIconInteractively(appIcon);
+			}
+
+			private void showLongPressedIconOptions(Context context) {
+				Apps.AppIcon appIcon = longPressedIcon;
+				cancelLongPress();
+				cancelDragDownList();
+				recycleVelocityTracker();
+				appShortcutsTouched = false;
+				showIconOptions(context, appIcon);
+			}
+
 			private void cancelLongPress() {
+				longPressedIcon = null;
 				cancelHighlight();
 				if (longPressRunnable != null) {
 					removeCallbacks(longPressRunnable);
@@ -1361,6 +1448,9 @@ public class AppPieView extends View {
 				pieMenu.icons != menuSecondary) {
 			setMenu(menuPrimary);
 		}
+		if (mode != MODE_EDIT) {
+			beginSession();
+		}
 		updateSplitPieIcon();
 		backup.clear();
 		backup.addAll(pieMenu.icons);
@@ -1375,6 +1465,21 @@ public class AppPieView extends View {
 			fadeEdit.fadeIn();
 			mode = MODE_EDIT;
 		}
+	}
+
+	private void beginSession() {
+		sessionPrimary.clear();
+		sessionPrimary.addAll(menuPrimary);
+		sessionSecondary.clear();
+		sessionSecondary.addAll(menuSecondary);
+		sessionPrimaryGeometry.load(true);
+		sessionSecondaryGeometry.load(false);
+		sessionOpenListWith = prefs.openListWith();
+	}
+
+	private void clearSession() {
+		sessionPrimary.clear();
+		sessionSecondary.clear();
 	}
 
 	private boolean beginMenuEdit(Apps.AppIcon icon) {
@@ -1530,7 +1635,10 @@ public class AppPieView extends View {
 			return true;
 		} else if (contains(iconStartRect, touch)) {
 			if (grabbedIcon == null) {
-				((Activity) context).onBackPressed();
+				endEditMode();
+				if (listListener != null) {
+					listListener.onOpenList(false);
+				}
 			} else {
 				removeIconFromPie(grabbedIcon,
 						PieLauncherApp.apps.isDrawerIcon(
@@ -2700,6 +2808,36 @@ public class AppPieView extends View {
 			this.x = Math.round(x);
 			this.scrollRef = this.y = Math.round(y);
 			this.time = time;
+		}
+	}
+
+	private final class PieGeometry {
+		private int radius;
+		private float twist;
+		private float iconScale;
+
+		private void set(int radius, float twist, float iconScale) {
+			this.radius = radius;
+			this.twist = twist;
+			this.iconScale = iconScale;
+		}
+
+		private void load(boolean primary) {
+			set(clampRadius(prefs.getRadius(primary, maxRadius)),
+					prefs.getTwist(primary),
+					prefs.getIconScale(primary));
+		}
+
+		private void store(boolean primary) {
+			prefs.setRadius(primary, radius);
+			prefs.setTwist(primary, twist);
+			prefs.setIconScale(primary, iconScale);
+		}
+
+		private boolean equals(PieGeometry other) {
+			return radius == other.radius &&
+					twist == other.twist &&
+					iconScale == other.iconScale;
 		}
 	}
 

@@ -105,7 +105,7 @@
 	<string name="alternate_menu_all_apps">Все приложения</string>
 	<string name="alternate_menu_last_used">Недавно использованные приложения</string>
 	<string name="icon_press">Длительное нажатие</string>
-	<string name="icon_press_default">Добавляет приложение в меню (Стандартно)</string>
+	<string name="icon_press_default">Показывает действия, перетаскивание добавляет в меню (Стандартно)</string>
 	<string name="icon_press_longer">Добавляет приложение в меню (С задержкой)</string>
 	<string name="icon_press_menu">Показывает всплывающее меню</string>
 	<string name="icon_lock_menu">Отключено</string>
@@ -127,6 +127,9 @@
 	<string name="reset">Сброс</string>
 	<string name="edit_app">Редактировать приложение</string>
 	<string name="edit_pie_menu">Редактировать круговое меню</string>
+	<string name="discard_menu_changes">Отменить изменения кругового меню?</string>
+	<string name="save_menu_changes">Сохранить</string>
+	<string name="discard">Отменить</string>
 	<string name="add_to_pie_menu">Добавить в меню</string>
 	<string name="change_icon">Заменить иконку</string>
 	<string name="hidden_apps">Скрытые приложения</string>
