@@ -10,7 +10,9 @@
 	<string name="check_these_settings">Controleer de volgende instellingen:</string>
 	<string name="disable_battery_optimization"><big><font color="#ffffff">Batterijoptimalisatie uitschakelen</font></big>\nBespaart energie en laat deze launcher sneller werken</string>
 	<string name="make_default_launcher"><big><font color="#ffffff">Instellen als standaardlauncher</font></big>\nVoorkomt het opstarten van je vorige launcher</string>
-	<string name="category_home">Thuis</string>
+	<string name="category_appearance">Uiterlijk</string>
+	<string name="category_pie_menu">Pie menu</string>
+	<string name="category_search">Zoeken</string>
 	<string name="orientation">Oriëntatie</string>
 	<string name="orientation_portrait">Staand (standaard)</string>
 	<string name="orientation_landscape">Liggend</string>

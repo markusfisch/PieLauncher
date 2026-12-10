@@ -10,7 +10,9 @@
 	<string name="check_these_settings">Пожалуйста просмотрите эти настройки:</string>
 	<string name="disable_battery_optimization"><big><font color="#ffffff">Отключить оптимизацию заряда</font></big>\nСохранить заряд и сделать Лаунчер шустрее</string>
 	<string name="make_default_launcher"><big><font color="#ffffff">Сделать лаунчером по-умолчанию</font></big>\nЧтобы не возвращаться к предыдущему лаунчеру</string>
-	<string name="category_home">Домашний экран</string>
+	<string name="category_appearance">Внешний вид</string>
+	<string name="category_pie_menu">Круговое меню</string>
+	<string name="category_search">Поиск</string>
 	<string name="orientation">Ориентация</string>
 	<string name="orientation_portrait">Портерная (Стандартно)</string>
 	<string name="orientation_landscape">Альбомная</string>

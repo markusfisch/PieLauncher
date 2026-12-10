@@ -10,7 +10,9 @@
 	<string name="check_these_settings">Veuillez vérifier les paramètres suivants :</string>
 	<string name="disable_battery_optimization"><big><font color="#ffffff">Désactiver l\'optimisation de la batterie</font></big>\nÉconomise de l\'énergie et rend ce lanceur plus rapide</string>
 	<string name="make_default_launcher"><big><font color="#ffffff">Définir comme lanceur par défaut</font></big>\nÉvite de revenir à votre lanceur précédent</string>
-	<string name="category_home">Écran d\'accueil</string>
+	<string name="category_appearance">Apparence</string>
+	<string name="category_pie_menu">Menu Pie</string>
+	<string name="category_search">Recherche</string>
 	<string name="orientation">Orientation</string>
 	<string name="orientation_portrait">Portrait (par défaut)</string>
 	<string name="orientation_landscape">Paysage</string>

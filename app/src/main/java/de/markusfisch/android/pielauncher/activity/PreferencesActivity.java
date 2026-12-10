@@ -34,6 +34,38 @@ import de.markusfisch.android.pielauncher.widget.ScrollWithListenerView;
 
 public class PreferencesActivity extends Activity {
 	private static final String WELCOME = "welcome";
+	private static final String SECTION = "section";
+	private static final Section[] SECTIONS = {
+			new Section(R.id.section_appearance,
+					R.id.appearance,
+					R.string.category_appearance,
+					R.string.orientation,
+					R.string.darken_background,
+					R.string.icon_pack),
+			new Section(R.id.section_pie_menu,
+					R.id.pie_menu,
+					R.string.category_pie_menu,
+					R.string.dead_zone,
+					R.string.circle_swaps_menus,
+					R.string.haptic_feedback),
+			new Section(R.id.section_app_drawer,
+					R.id.app_drawer,
+					R.string.category_app_drawer,
+					R.string.app_sorting,
+					R.string.show_app_names,
+					R.string.hidden_apps),
+			new Section(R.id.section_search,
+					R.id.search,
+					R.string.category_search,
+					R.string.search_strictness,
+					R.string.search_parameter,
+					R.string.display_keyboard),
+			new Section(R.id.section_advanced,
+					R.id.advanced,
+					R.string.category_advanced,
+					R.string.use_light_dialogs,
+					R.string.force_relaunch),
+	};
 
 	private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -44,6 +76,7 @@ public class PreferencesActivity extends Activity {
 	private View disableBatteryOptimizations;
 	private View defaultLauncherView;
 	private boolean isWelcomeMode = false;
+	private boolean isSectionMode = false;
 
 	public static void startWelcome(Context context) {
 		start(context, true);
@@ -80,6 +113,9 @@ public class PreferencesActivity extends Activity {
 		Intent intent = getIntent();
 		isWelcomeMode = intent != null &&
 				intent.getBooleanExtra(WELCOME, false);
+		int section = intent != null ? intent.getIntExtra(SECTION, -1) : -1;
+		isSectionMode = !isWelcomeMode &&
+				section > -1 && section < SECTIONS.length;
 
 		if (isWelcomeMode) {
 			toolbar.setText(R.string.welcome);
@@ -90,17 +126,18 @@ public class PreferencesActivity extends Activity {
 				finish();
 			});
 
-			findViewById(R.id.hide_in_welcome_mode).setVisibility(View.GONE);
+			findViewById(R.id.sections).setVisibility(View.GONE);
 		} else {
 			toolbar.setOnClickListener(v -> finish());
 			findViewById(R.id.welcome).setVisibility(View.GONE);
 
 			skipButton.setVisibility(View.GONE);
 
-			initPreferences();
-			findViewById(R.id.hidden_apps).setOnClickListener((view) -> {
-				HiddenAppsActivity.start(this);
-			});
+			if (isSectionMode) {
+				showSection(toolbar, SECTIONS[section]);
+			} else {
+				initSections();
+			}
 		}
 
 		Window window = getWindow();
@@ -118,6 +155,13 @@ public class PreferencesActivity extends Activity {
 	protected void onResume() {
 		super.onResume();
 		setRequestedOrientation(prefs.getOrientation());
+		// May have been changed in a section.
+		BackgroundBlur.setBlurRadius(getWindow(),
+				prefs.getBackgroundBlurRadius());
+
+		if (isSectionMode) {
+			return;
+		}
 
 		// These may change while this activity is shown.
 		boolean disableBatteryVisible = updateDisableBatteryOptimizations();
@@ -128,11 +172,17 @@ public class PreferencesActivity extends Activity {
 			finish();
 		}
 
-		// Ugly hack to hide the separator between these views when
-		// defaultLauncherView is invisible.
-		if (disableBatteryOptimizations.getVisibility() == View.VISIBLE &&
-				defaultLauncherView.getVisibility() == View.GONE) {
-			disableBatteryOptimizations.setBackgroundResource(0);
+		if (isWelcomeMode) {
+			// Ugly hack to hide the separator between these views when
+			// defaultLauncherView is invisible.
+			if (disableBatteryOptimizations.getVisibility() == View.VISIBLE &&
+					defaultLauncherView.getVisibility() == View.GONE) {
+				disableBatteryOptimizations.setBackgroundResource(0);
+			}
+		} else {
+			// Separate from the list of sections that follows.
+			defaultLauncherView.setBackgroundResource(
+					R.drawable.bottom_border);
 		}
 	}
 
@@ -163,6 +213,40 @@ public class PreferencesActivity extends Activity {
 		getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(
 				onBackInvokedCallback);
 		onBackInvokedCallback = null;
+	}
+
+	private void initSections() {
+		for (int i = 0; i < SECTIONS.length; ++i) {
+			Section section = SECTIONS[i];
+			StringBuilder summary = new StringBuilder();
+			for (int id : section.summaryIds) {
+				if (summary.length() > 0) {
+					summary.append(", ");
+				}
+				summary.append(getString(id));
+			}
+			TextView tv = findViewById(section.entryId);
+			tv.setText(getLabelAndValue(this, section.titleId,
+					summary.toString()));
+			int index = i;
+			tv.setOnClickListener(v -> {
+				Intent intent = new Intent(this, PreferencesActivity.class);
+				intent.putExtra(SECTION, index);
+				startActivity(intent);
+			});
+		}
+	}
+
+	private void showSection(TextView toolbar, Section section) {
+		toolbar.setText(section.titleId);
+		disableBatteryOptimizations.setVisibility(View.GONE);
+		defaultLauncherView.setVisibility(View.GONE);
+		findViewById(R.id.sections).setVisibility(View.GONE);
+		findViewById(section.containerId).setVisibility(View.VISIBLE);
+		initPreferences();
+		findViewById(R.id.hidden_apps).setOnClickListener((view) -> {
+			HiddenAppsActivity.start(this);
+		});
 	}
 
 	private void initPreferences() {
@@ -739,6 +823,21 @@ public class PreferencesActivity extends Activity {
 		map.put(Boolean.TRUE, R.string.force_relaunch_yes);
 		map.put(Boolean.FALSE, R.string.force_relaunch_no);
 		return map;
+	}
+
+	private static final class Section {
+		private final int entryId;
+		private final int containerId;
+		private final int titleId;
+		private final int[] summaryIds;
+
+		private Section(int entryId, int containerId, int titleId,
+				int... summaryIds) {
+			this.entryId = entryId;
+			this.containerId = containerId;
+			this.titleId = titleId;
+			this.summaryIds = summaryIds;
+		}
 	}
 
 	private interface GetOptionsListener<T, G> {

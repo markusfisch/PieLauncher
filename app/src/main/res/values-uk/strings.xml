@@ -10,7 +10,9 @@
 	<string name="check_these_settings">Будь ласка, перевірте наступні налаштування:</string>
 	<string name="disable_battery_optimization"><big><font color="#ffffff">Вимкніть оптимізацію батареї</font></big>\nЕкономить енергію та пришвидшує роботу програми запуску</string>
 	<string name="make_default_launcher"><big><font color="#ffffff">Зробити програмою запуску за замовчування</font></big>\nУникає повернення до попередньої програми запуску</string>
-	<string name="category_home">Початковий екран</string>
+	<string name="category_appearance">Зовнішній вигляд</string>
+	<string name="category_pie_menu">Кругове меню</string>
+	<string name="category_search">Пошук</string>
 	<string name="orientation">Орієнтація</string>
 	<string name="orientation_portrait">Портрет (за замовчуванням)</string>
 	<string name="orientation_landscape">Пейзаж</string>

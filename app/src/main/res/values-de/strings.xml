@@ -10,7 +10,9 @@
 	<string name="check_these_settings">Überprüfen Sie bitte die folgenden Einstellungen:</string>
 	<string name="disable_battery_optimization"><big><font color="#ffffff">Akkuoptimierung deaktivieren</font></big>\nSpart Energie und sorgt dafür, dass der Launcher schneller arbeitet</string>
 	<string name="make_default_launcher"><big><font color="#ffffff">Zum Standard machen</font></big>\nÖffnet Pie Launcher anstelle des Systemstartbildschirms</string>
-	<string name="category_home">Startbildschirm</string>
+	<string name="category_appearance">Aussehen</string>
+	<string name="category_pie_menu">Pie Menu</string>
+	<string name="category_search">Suche</string>
 	<string name="orientation">Ausrichtung</string>
 	<string name="orientation_portrait">Hochformat (Standard)</string>
 	<string name="orientation_landscape">Querformat</string>

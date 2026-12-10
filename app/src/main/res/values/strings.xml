@@ -10,7 +10,9 @@
 	<string name="check_these_settings">Please check the following settings:</string>
 	<string name="disable_battery_optimization"><big><font color="#ffffff">Disable battery optimizations</font></big>\nSaves energy and makes this launcher work faster</string>
 	<string name="make_default_launcher"><big><font color="#ffffff">Make default launcher</font></big>\nAvoids returning to your previous launcher</string>
-	<string name="category_home">Home</string>
+	<string name="category_appearance">Appearance</string>
+	<string name="category_pie_menu">Pie menu</string>
+	<string name="category_search">Search</string>
 	<string name="orientation">Orientation</string>
 	<string name="orientation_portrait">Portrait (Default)</string>
 	<string name="orientation_landscape">Landscape</string>

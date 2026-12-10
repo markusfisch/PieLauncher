@@ -10,7 +10,9 @@
 	<string name="check_these_settings">Vänligen kontrollera följande inställningar:</string>
 	<string name="disable_battery_optimization"><big><font color="#ffffff">Inaktivera batterioptimering</font></big>\nSparar ström och gör att denna startskärmsapp arbetar snabbare</string>
 	<string name="make_default_launcher"><big><font color="#ffffff">Gör till förvald startskärmsapp</font></big>\nUndvik att återgå till din tidigare startskärmsapp</string>
-	<string name="category_home">Hem</string>
+	<string name="category_appearance">Utseende</string>
+	<string name="category_pie_menu">Cirkelmeny</string>
+	<string name="category_search">Sökning</string>
 	<string name="orientation">Orientering</string>
 	<string name="orientation_portrait">Stående (standard)</string>
 	<string name="orientation_landscape">Liggande</string>

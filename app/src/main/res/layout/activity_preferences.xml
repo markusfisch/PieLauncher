@@ -32,13 +32,37 @@
 				android:id="@+id/make_default_launcher"
 				android:text="@string/make_default_launcher" />
 			<LinearLayout
-				android:id="@+id/hide_in_welcome_mode"
+				android:id="@+id/sections"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
 				android:orientation="vertical">
-				<TextView
-					style="@style/CategoryHeader"
-					android:text="@string/category_home" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/section_appearance"
+					android:text="@string/category_appearance" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/section_pie_menu"
+					android:text="@string/category_pie_menu" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/section_app_drawer"
+					android:text="@string/category_app_drawer" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/section_search"
+					android:text="@string/category_search" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/Preference"
+					android:id="@+id/section_advanced"
+					android:text="@string/category_advanced" />
+			</LinearLayout>
+			<LinearLayout
+				android:id="@+id/appearance"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:visibility="gone"
+				android:orientation="vertical">
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/orientation"
@@ -57,6 +81,25 @@
 					android:text="@string/blur_menu_yes" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
+					android:id="@+id/animate_in_out"
+					android:text="@string/animate_in_out_yes" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/immersive_mode"
+					android:text="@string/immersive_mode_disabled" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/Preference"
+					android:id="@+id/icon_pack"
+					android:text="@string/icon_pack_default" />
+			</LinearLayout>
+			<LinearLayout
+				android:id="@+id/pie_menu"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:visibility="gone"
+				android:orientation="vertical">
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
 					android:id="@+id/dead_zone"
 					android:text="@string/dead_zone_top_bottom" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
@@ -65,27 +108,27 @@
 					android:text="@string/expand_panel_in_dead_zone_yes" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
-					android:id="@+id/immersive_mode"
-					android:text="@string/immersive_mode_disabled" />
-				<de.markusfisch.android.pielauncher.widget.PreferenceView
-					style="@style/PreferenceWithSeparator"
-					android:id="@+id/animate_in_out"
-					android:text="@string/animate_in_out_yes" />
-				<de.markusfisch.android.pielauncher.widget.PreferenceView
-					style="@style/PreferenceWithSeparator"
 					android:id="@+id/split_pie_menu"
 					android:text="@string/split_pie_menu" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
-					style="@style/Preference"
+					style="@style/PreferenceWithSeparator"
 					android:id="@+id/circle_swaps_menus"
 					android:text="@string/circle_swaps_menus" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
-					style="@style/Preference"
+					style="@style/PreferenceWithSeparator"
 					android:id="@+id/additional_touch_menu"
 					android:text="@string/additional_touch_menu" />
-				<TextView
-					style="@style/CategoryHeader"
-					android:text="@string/category_app_drawer" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/Preference"
+					android:id="@+id/haptic_feedback"
+					android:text="@string/haptic_feedback_follow_system" />
+			</LinearLayout>
+			<LinearLayout
+				android:id="@+id/app_drawer"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:visibility="gone"
+				android:orientation="vertical">
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/home_button_opens_drawer"
@@ -100,16 +143,43 @@
 					android:text="@string/list_animation_appearance_slide" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
+					android:id="@+id/app_sorting"
+					android:text="@string/app_sorting_alphabetical" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/show_app_names"
+					android:text="@string/show_app_names_always" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/exclude_pie"
+					android:text="@string/exclude_pie_no" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/icon_press"
+					android:text="@string/icon_press_default" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/show_app_shortcuts"
+					android:text="@string/show_app_shortcuts_yes" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/Preference"
+					android:id="@+id/hidden_apps"
+					android:text="@string/show_hidden_apps" />
+			</LinearLayout>
+			<LinearLayout
+				android:id="@+id/search"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:visibility="gone"
+				android:orientation="vertical">
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
 					android:id="@+id/display_keyboard"
 					android:text="@string/display_keyboard_yes" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/space_action"
 					android:text="@string/space_action_move_selection" />
-				<de.markusfisch.android.pielauncher.widget.PreferenceView
-					style="@style/PreferenceWithSeparator"
-					android:id="@+id/show_app_shortcuts"
-					android:text="@string/show_app_shortcuts_yes" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/auto_launch_matching"
@@ -123,40 +193,16 @@
 					android:id="@+id/search_strictness"
 					android:text="@string/search_strictness_hamming" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
-					style="@style/PreferenceWithSeparator"
+					style="@style/Preference"
 					android:id="@+id/search_parameter"
 					android:text="@string/search_parameter_app_label" />
-				<de.markusfisch.android.pielauncher.widget.PreferenceView
-					style="@style/PreferenceWithSeparator"
-					android:id="@+id/app_sorting"
-					android:text="@string/app_sorting_alphabetical" />
-				<de.markusfisch.android.pielauncher.widget.PreferenceView
-					style="@style/PreferenceWithSeparator"
-					android:id="@+id/show_app_names"
-					android:text="@string/show_app_names_always" />
-				<de.markusfisch.android.pielauncher.widget.PreferenceView
-					style="@style/PreferenceWithSeparator"
-					android:id="@+id/exclude_pie"
-					android:text="@string/exclude_pie_no" />
-				<de.markusfisch.android.pielauncher.widget.PreferenceView
-					style="@style/Preference"
-					android:id="@+id/icon_press"
-					android:text="@string/icon_press_default" />
-				<TextView
-					style="@style/CategoryHeader"
-					android:text="@string/category_advanced" />
-				<de.markusfisch.android.pielauncher.widget.PreferenceView
-					style="@style/PreferenceWithSeparator"
-					android:id="@+id/icon_pack"
-					android:text="@string/icon_pack_default" />
-				<de.markusfisch.android.pielauncher.widget.PreferenceView
-					style="@style/PreferenceWithSeparator"
-					android:id="@+id/hidden_apps"
-					android:text="@string/show_hidden_apps" />
-				<de.markusfisch.android.pielauncher.widget.PreferenceView
-					style="@style/PreferenceWithSeparator"
-					android:id="@+id/haptic_feedback"
-					android:text="@string/haptic_feedback_follow_system" />
+			</LinearLayout>
+			<LinearLayout
+				android:id="@+id/advanced"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:visibility="gone"
+				android:orientation="vertical">
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/use_light_dialogs"
