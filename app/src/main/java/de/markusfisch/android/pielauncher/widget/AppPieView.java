@@ -122,10 +122,11 @@ public class AppPieView extends View {
 	private final Rect iconChangeRadiusRect = new Rect();
 	private final Rect appShortcutsRect = new Rect();
 	private final RectF appShortcutsCard = new RectF();
-	private final Path appShortcutsClip = new Path();
+	private final Path backdropClip = new Path();
 	private final RectF appShortcutsThumb = new RectF();
 	private final ArrayList<String> iconOptionLabels = new ArrayList<>();
 	private final RectF iconOptionsCard = new RectF();
+	private final RectF iconOptionsDrawnCard = new RectF();
 	private final RectF iconOptionRow = new RectF();
 	private final OverScroller appShortcutsScroller;
 	private final Bitmap iconAdd;
@@ -174,7 +175,7 @@ public class AppPieView extends View {
 	private Window window;
 	private RenderNode pieRenderNode;
 	private RenderNode listRenderNode;
-	private RenderNode appShortcutsBackdropNode;
+	private RenderNode backdropNode;
 	private int viewWidth;
 	private int viewHeight;
 	private int controlsPadding;
@@ -240,6 +241,8 @@ public class AppPieView extends View {
 	private long iconOptionsShownAt;
 	private float iconOptionsPivotX;
 	private float iconOptionsPivotY;
+	private float iconOptionsScale;
+	private float iconOptionsAlpha;
 	private int pressedIconOption = -1;
 
 	public AppPieView(Context context, AttributeSet attr) {
@@ -307,8 +310,8 @@ public class AppPieView extends View {
 		}
 
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-			appShortcutsBackdropNode = new RenderNode("AppShortcutsBackdrop");
-			appShortcutsBackdropNode.setRenderEffect(RenderEffect.createBlurEffect(
+			backdropNode = new RenderNode("Backdrop");
+			backdropNode.setRenderEffect(RenderEffect.createBlurEffect(
 					maxBlurRadius, maxBlurRadius, Shader.TileMode.CLAMP));
 		}
 
@@ -617,8 +620,10 @@ public class AppPieView extends View {
 
 		int shortcutsHeight = getAppShortcutsHeight();
 		boolean shortcutsWereVisible = appShortcutsVisible;
+		// Hide the app shortcuts while the options of an icon are shown
+		// but keep the room for them so the list doesn't move.
 		appShortcutsVisible = shortcutsHeight > 0 && fList > 0 &&
-				!isDraggingDownList();
+				!isDraggingDownList() && iconOptionsOwner == null;
 
 		Canvas listCanvas = getRecordingCanvas(listRenderNode, canvas);
 		currentListBlur = applyBlurOut(listRenderNode, currentListBlur, fList);
@@ -642,13 +647,17 @@ public class AppPieView extends View {
 				}
 			}
 			updateAppShortcutsLayout(shortcutsHeight);
-			drawListWithShortcutBackdrop(listRenderNode, canvas);
+			drawListWithBackdrop(listRenderNode, canvas, appShortcutsCard,
+					listPadding);
 			invalidate |= drawAppShortcuts(canvas, fList, shortcutsHeight);
+		} else if (iconOptionsOwner != null && fList > 0) {
+			invalidate |= updateIconOptionsAnimation(now, ad);
+			drawListWithBackdrop(listRenderNode, canvas,
+					iconOptionsDrawnCard, listPadding * iconOptionsScale);
+			drawIconOptions(canvas, fList);
 		} else {
 			drawRenderNode(listRenderNode, canvas);
 		}
-
-		invalidate |= drawIconOptions(canvas, fList);
 		invalidate |= drawEditor(canvas, fEdit);
 
 		if (invalidate) {
@@ -1546,28 +1555,33 @@ public class AppPieView extends View {
 		}
 	}
 
-	private boolean drawIconOptions(Canvas canvas, float f) {
-		if (iconOptionsOwner == null || f <= 0) {
-			return false;
-		}
-		boolean invalidate = false;
-		float t = 1f;
-		float ad = prefs.getAnimationDuration();
-		if (ad > 0) {
-			t = Math.min(1f,
-					(SystemClock.uptimeMillis() - iconOptionsShownAt) / ad);
-			invalidate = t < 1f;
-		}
-		float alpha = f * t;
-		float scale = .9f + .1f * t;
+	private boolean updateIconOptionsAnimation(long now, float ad) {
+		float t = ad > 0
+				? Math.min(1f, (now - iconOptionsShownAt) / ad)
+				: 1f;
+		iconOptionsAlpha = t;
+		iconOptionsScale = .9f + .1f * t;
+		float px = iconOptionsPivotX;
+		float py = iconOptionsPivotY;
+		float sc = iconOptionsScale;
+		iconOptionsDrawnCard.set(
+				px + (iconOptionsCard.left - px) * sc,
+				py + (iconOptionsCard.top - py) * sc,
+				px + (iconOptionsCard.right - px) * sc,
+				py + (iconOptionsCard.bottom - py) * sc);
+		return t < 1f;
+	}
 
-		canvas.save();
-		canvas.scale(scale, scale, iconOptionsPivotX, iconOptionsPivotY);
-		float radius = listPadding;
+	private void drawIconOptions(Canvas canvas, float f) {
+		float alpha = f * iconOptionsAlpha;
+		float radius = listPadding * iconOptionsScale;
 		paintAppShortcuts.setAlpha(Math.round(alpha * alphaAppShortcuts));
-		canvas.drawRoundRect(iconOptionsCard, radius, radius,
+		canvas.drawRoundRect(iconOptionsDrawnCard, radius, radius,
 				paintAppShortcuts);
 
+		canvas.save();
+		canvas.scale(iconOptionsScale, iconOptionsScale,
+				iconOptionsPivotX, iconOptionsPivotY);
 		paintAppShortcutText.setAlpha(Math.round(alpha * alphaText));
 		paintPressed.setAlpha(Math.round(alpha * alphaPressed));
 		float x = iconOptionsCard.left + listPadding;
@@ -1591,7 +1605,6 @@ public class AppPieView extends View {
 			y += appShortcutHeight;
 		}
 		canvas.restore();
-		return invalidate;
 	}
 
 	private void addIconInteractively(Apps.AppIcon appIcon) {
@@ -2364,8 +2377,10 @@ public class AppPieView extends View {
 		appShortcutsCard.offset(0, getScrollY());
 	}
 
-	private void drawListWithShortcutBackdrop(RenderNode node,
-			Canvas canvas) {
+	// Draw the list but replace the part behind the given card (in list
+	// coordinates) with a blurred rendering.
+	private void drawListWithBackdrop(RenderNode node, Canvas canvas,
+			RectF card, float radius) {
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
 			drawRenderNode(node, canvas);
 			return;
@@ -2377,27 +2392,26 @@ public class AppPieView extends View {
 		// Keep the offscreen blur surface close to the card, with enough
 		// surrounding content to avoid artifacts at its edges.
 		int margin = (int) Math.ceil(maxBlurRadius * 3f);
-		int left = appShortcutsRect.left - margin;
-		int top = appShortcutsRect.top + getScrollY() - margin;
-		appShortcutsBackdropNode.setPosition(left, top,
-				appShortcutsRect.right + margin,
-				appShortcutsRect.bottom + getScrollY() + margin);
-		Canvas backdrop = appShortcutsBackdropNode.beginRecording();
+		int left = (int) Math.floor(card.left) - margin;
+		int top = (int) Math.floor(card.top) - margin;
+		backdropNode.setPosition(left, top,
+				(int) Math.ceil(card.right) + margin,
+				(int) Math.ceil(card.bottom) + margin);
+		Canvas backdrop = backdropNode.beginRecording();
 		backdrop.translate(-left, -top);
 		backdrop.drawRenderNode(node);
-		appShortcutsBackdropNode.endRecording();
+		backdropNode.endRecording();
 
 		// Replace the list behind the card with its blurred rendering.
-		appShortcutsClip.reset();
-		appShortcutsClip.addRoundRect(appShortcutsCard,
-				listPadding, listPadding, Path.Direction.CW);
+		backdropClip.reset();
+		backdropClip.addRoundRect(card, radius, radius, Path.Direction.CW);
 		canvas.save();
-		canvas.clipOutPath(appShortcutsClip);
+		canvas.clipOutPath(backdropClip);
 		canvas.drawRenderNode(node);
 		canvas.restore();
 		canvas.save();
-		canvas.clipPath(appShortcutsClip);
-		canvas.drawRenderNode(appShortcutsBackdropNode);
+		canvas.clipPath(backdropClip);
+		canvas.drawRenderNode(backdropNode);
 		canvas.restore();
 	}
 
