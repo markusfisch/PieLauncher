@@ -106,7 +106,7 @@
 	<string name="alternate_menu_last_used">最近使用的应用</string>
 	<string name="icon_press">长按</string>
 	<string name="icon_press_default">显示选项，拖动可添加到饼状菜单 (默认)</string>
-	<string name="icon_press_menu">显示弹出菜单</string>
+	<string name="icon_press_menu">显示选项</string>
 	<string name="icon_lock_menu">已停用</string>
 	<string name="category_advanced">高级设置</string>
 	<string name="icon_pack">图标包</string>
