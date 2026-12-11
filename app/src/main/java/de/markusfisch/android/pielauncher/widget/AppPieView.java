@@ -124,6 +124,9 @@ public class AppPieView extends View {
 	private final RectF appShortcutsCard = new RectF();
 	private final Path appShortcutsClip = new Path();
 	private final RectF appShortcutsThumb = new RectF();
+	private final ArrayList<String> iconOptionLabels = new ArrayList<>();
+	private final RectF iconOptionsCard = new RectF();
+	private final RectF iconOptionRow = new RectF();
 	private final OverScroller appShortcutsScroller;
 	private final Bitmap iconAdd;
 	private final Bitmap iconRemove;
@@ -152,6 +155,8 @@ public class AppPieView extends View {
 	private final int appShortcutHeight;
 	private final int appShortcutIconSize;
 	private final int appShortcutsVerticalPadding;
+	private final int iconOptionsPadding;
+	private final int iconOptionsMinWidth;
 	private final int alphaAppShortcuts;
 	private final int alphaAppShortcutsThumb;
 	private final int translucentBackgroundColor;
@@ -230,6 +235,12 @@ public class AppPieView extends View {
 	private String appListQuery;
 	private Apps.AppIcon appShortcutsOwner;
 	private List<Apps.AppIcon> appShortcuts;
+	// App whose options are shown in a card next to its icon.
+	private Apps.AppIcon iconOptionsOwner;
+	private long iconOptionsShownAt;
+	private float iconOptionsPivotX;
+	private float iconOptionsPivotY;
+	private int pressedIconOption = -1;
 
 	public AppPieView(Context context, AttributeSet attr) {
 		super(context, attr);
@@ -255,6 +266,8 @@ public class AppPieView extends View {
 		appShortcutsVerticalPadding = listPadding -
 				(appShortcutHeight - appShortcutIconSize) / 2;
 		maxBlurRadius = iconSize * .35f;
+		iconOptionsPadding = Math.round(8f * dp);
+		iconOptionsMinWidth = Math.round(160f * dp);
 
 		loadingTip = context.getString(R.string.tip_loading);
 		dragToOrderTip = context.getString(R.string.tip_drag_to_order);
@@ -350,7 +363,25 @@ public class AppPieView extends View {
 		lastScrollY = 0;
 	}
 
+	public boolean isShowingIconOptions() {
+		return iconOptionsOwner != null;
+	}
+
+	public boolean dismissIconOptions() {
+		if (iconOptionsOwner == null) {
+			return false;
+		}
+		iconOptionsOwner = null;
+		pressedIconOption = -1;
+		touchedIcon = null;
+		highlightedIcon = null;
+		highlightedFrom = 0;
+		invalidate();
+		return true;
+	}
+
 	public void showList() {
+		dismissIconOptions();
 		if (mode == MODE_EDIT) {
 			endEditMode();
 		}
@@ -367,6 +398,7 @@ public class AppPieView extends View {
 	}
 
 	public void hideList() {
+		dismissIconOptions();
 		if (mode == MODE_EDIT) {
 			endEditMode();
 		}
@@ -445,6 +477,8 @@ public class AppPieView extends View {
 		appShortcutsOwner = null;
 		appShortcuts = null;
 		appShortcutsCache.clear();
+		iconOptionsOwner = null;
+		pressedIconOption = -1;
 		appShortcutsVisible = false;
 		appShortcutsTouched = false;
 		appShortcutsScroller.forceFinished(true);
@@ -455,6 +489,8 @@ public class AppPieView extends View {
 		List<Apps.AppIcon> newAppList = AppSearch.filterAppsBy(
 				PieLauncherApp.apps, getContext(), query);
 		appList = newAppList;
+		// The icon the options belong to may have moved or be gone.
+		dismissIconOptions();
 		appListIsFiltered = !TextUtils.isEmpty(query);
 		appListQuery = query;
 		selectedApp = prefs.doubleSpaceLaunch()
@@ -612,6 +648,7 @@ public class AppPieView extends View {
 			drawRenderNode(listRenderNode, canvas);
 		}
 
+		invalidate |= drawIconOptions(canvas, fList);
 		invalidate |= drawEditor(canvas, fEdit);
 
 		if (invalidate) {
@@ -654,6 +691,10 @@ public class AppPieView extends View {
 			// either move (to drag it into the pie menu) or to be lifted
 			// (to show the options for it).
 			private Apps.AppIcon longPressedIcon;
+			// True for a touch that started while the options of an
+			// icon were shown. Such a touch can only pick an option or
+			// dismiss the options.
+			private boolean iconOptionsTouched;
 			private Runnable performActionRunnable;
 			private int touchProfileGeneration;
 
@@ -693,6 +734,9 @@ public class AppPieView extends View {
 							}
 							invalidate();
 						} else if (mode == MODE_LIST) {
+							if (iconOptionsTouched) {
+								break;
+							}
 							cancelLongPress();
 							addTouch(event);
 							initScroll(event);
@@ -703,7 +747,7 @@ public class AppPieView extends View {
 					case MotionEvent.ACTION_POINTER_UP:
 						if (mode == MODE_PIE && !additionalTouchMenu) {
 							stopSpin(event);
-						} else if (mode == MODE_LIST) {
+						} else if (mode == MODE_LIST && !iconOptionsTouched) {
 							updateReferences(event);
 							initScroll(event);
 						}
@@ -733,6 +777,12 @@ public class AppPieView extends View {
 								if (fadeList.isFadingIn(eventTime)) {
 									return false;
 								}
+								if (isShowingIconOptions()) {
+									iconOptionsTouched = true;
+									pressedIconOption = getIconOptionAt(
+											touch.x, touch.y);
+									break;
+								}
 								initScroll(event);
 								initAppShortcutsScroll();
 								initLongPress(v.getContext());
@@ -748,7 +798,12 @@ public class AppPieView extends View {
 							expandPanel(v.getContext(), event);
 							spin(event);
 						} else if (mode == MODE_LIST) {
-							if (longPressedIcon != null) {
+							if (iconOptionsTouched) {
+								if (pressedIconOption > -1 &&
+										isScroll(event)) {
+									pressedIconOption = -1;
+								}
+							} else if (longPressedIcon != null) {
 								dragLongPressedIcon(event);
 							} else {
 								if (isScroll(event)) {
@@ -762,8 +817,14 @@ public class AppPieView extends View {
 						invalidate();
 						break;
 					case MotionEvent.ACTION_UP:
+						if (mode == MODE_LIST && iconOptionsTouched) {
+							iconOptionsTouched = false;
+							pickIconOption(v.getContext());
+							invalidate();
+							break;
+						}
 						if (mode == MODE_LIST && longPressedIcon != null) {
-							showLongPressedIconOptions(v.getContext());
+							keepIconOptions();
 							invalidate();
 							break;
 						}
@@ -795,6 +856,8 @@ public class AppPieView extends View {
 							cancelDragDownList();
 							recycleVelocityTracker();
 							appShortcutsTouched = false;
+							iconOptionsTouched = false;
+							pressedIconOption = -1;
 						}
 						releaseIcon();
 						invalidate();
@@ -1045,28 +1108,29 @@ public class AppPieView extends View {
 				postDelayed(highlightRunnable, longPressTimeout >> 1);
 
 				longPressRunnable = () -> {
+					longPressRunnable = null;
+					if (!showIconOptions(context, appIcon)) {
+						cancelHighlight();
+						return;
+					}
 					performHapticFeedbackIfAllowed(
 							HapticFeedbackConstants.LONG_PRESS);
-					longPressRunnable = null;
-					if (prefs.getIconPress() == Preferences.ICON_PRESS_MENU) {
-						cancelHighlight();
-						showIconOptions(context, appIcon);
-					} else {
-						// Keep the icon highlighted and wait for what
-						// happens next. Only moving the touch changes
-						// the menu so holding an icon too long by
-						// accident does no harm.
-						longPressedIcon = appIcon;
-					}
+					// Keep the icon highlighted and wait for what
+					// happens next. Only moving the touch changes the
+					// menu so holding an icon too long by accident does
+					// no harm.
+					longPressedIcon = appIcon;
 				};
 				postDelayed(longPressRunnable, longPressTimeout);
 			}
 
 			private void dragLongPressedIcon(MotionEvent event) {
-				if (!isScroll(event)) {
+				if (prefs.getIconPress() == Preferences.ICON_PRESS_MENU ||
+						!isScroll(event)) {
 					return;
 				}
 				Apps.AppIcon appIcon = longPressedIcon;
+				dismissIconOptions();
 				cancelLongPress();
 				// The activity may have started to drag down the list
 				// with the same movement.
@@ -1075,13 +1139,24 @@ public class AppPieView extends View {
 				addIconInteractively(appIcon);
 			}
 
-			private void showLongPressedIconOptions(Context context) {
-				Apps.AppIcon appIcon = longPressedIcon;
-				cancelLongPress();
+			private void keepIconOptions() {
+				// Keep the icon highlighted while its options are shown.
+				longPressedIcon = null;
 				cancelDragDownList();
 				recycleVelocityTracker();
 				appShortcutsTouched = false;
-				showIconOptions(context, appIcon);
+			}
+
+			private void pickIconOption(Context context) {
+				int option = pressedIconOption;
+				Apps.AppIcon appIcon = iconOptionsOwner;
+				boolean picked = option > -1 &&
+						option == getIconOptionAt(touch.x, touch.y);
+				dismissIconOptions();
+				if (picked && appIcon != null) {
+					performHapticFeedbackIfAllowed(HAPTIC_FEEDBACK_CONFIRM);
+					performIconOption(context, appIcon, option);
+				}
 			}
 
 			private void cancelLongPress() {
@@ -1384,43 +1459,139 @@ public class AppPieView extends View {
 		return max;
 	}
 
-	private void showIconOptions(Context context, Apps.AppIcon icon) {
+	private boolean showIconOptions(Context context, Apps.AppIcon icon) {
 		if (icon == null || AppLauncher.isPrivateProfileLocked(context, icon.userHandle)) {
-			return;
+			return false;
 		}
-		ArrayList<String> list = new ArrayList<>();
-		list.add(context.getString(R.string.edit_pie_menu));
-		list.add(context.getString(R.string.add_to_pie_menu));
-		list.add(context.getString(R.string.show_app_info));
-		list.add(context.getString(R.string.hide_app));
+		iconOptionLabels.clear();
+		iconOptionLabels.add(context.getString(R.string.edit_pie_menu));
+		iconOptionLabels.add(context.getString(R.string.add_to_pie_menu));
+		iconOptionLabels.add(context.getString(R.string.show_app_info));
+		iconOptionLabels.add(context.getString(R.string.hide_app));
 		if (PieLauncherApp.iconPack.hasPacks()) {
-			list.add(context.getString(R.string.change_icon));
+			iconOptionLabels.add(context.getString(R.string.change_icon));
 		}
-		OptionsDialog.show(context, R.string.edit_app,
-				list.toArray(new CharSequence[0]),
-				(view, which) -> {
-					switch (which) {
-						case 0:
-							addIconInteractively(null);
-							break;
-						case 1:
-							addIconInteractively(icon);
-							postDelayed(this::releaseIcon, 100);
-							break;
-						case 2:
-							AppLauncher.launchAppInfo(context,
-									(Apps.AppIcon) icon);
-							break;
-						case 3:
-							PickIconActivity.askToHide(context,
-									((Apps.AppIcon) icon).componentName);
-							break;
-						case 4:
-							returnToList();
-							changeIcon(context, icon);
-							break;
-					}
-				});
+		layoutIconOptions(icon.hitRect);
+		iconOptionsOwner = icon;
+		iconOptionsShownAt = SystemClock.uptimeMillis();
+		pressedIconOption = -1;
+		invalidate();
+		return true;
+	}
+
+	// Place the card below the icon, or above if there's not enough
+	// room. All coordinates are list coordinates like the hit rects
+	// of the icons.
+	private void layoutIconOptions(Rect anchor) {
+		float maxTextWidth = 0;
+		for (String label : iconOptionLabels) {
+			maxTextWidth = Math.max(maxTextWidth,
+					paintAppShortcutText.measureText(label));
+		}
+		int width = Math.min(viewWidth - listPadding * 2,
+				Math.max(iconOptionsMinWidth,
+						Math.round(maxTextWidth) + listPadding * 2));
+		int height = iconOptionLabels.size() * appShortcutHeight +
+				iconOptionsPadding * 2;
+		int left = clamp(anchor.centerX() - width / 2,
+				listPadding, viewWidth - listPadding - width);
+		int scrollY = getScrollY();
+		int visibleTop = scrollY + searchInputHeight;
+		int visibleBottom = scrollY + viewHeight - getBottomInset() -
+				listPadding;
+		int top;
+		if (anchor.bottom + height <= visibleBottom) {
+			top = anchor.bottom;
+			iconOptionsPivotY = anchor.bottom;
+		} else {
+			top = Math.max(visibleTop, anchor.top - height);
+			iconOptionsPivotY = anchor.top;
+		}
+		iconOptionsPivotX = anchor.centerX();
+		iconOptionsCard.set(left, top, left + width, top + height);
+	}
+
+	private int getIconOptionAt(int x, int y) {
+		y += getScrollY();
+		if (iconOptionsOwner == null || !iconOptionsCard.contains(x, y)) {
+			return -1;
+		}
+		int option = (int) ((y - iconOptionsCard.top - iconOptionsPadding) /
+				appShortcutHeight);
+		return option > -1 && option < iconOptionLabels.size()
+				? option
+				: -1;
+	}
+
+	private void performIconOption(Context context, Apps.AppIcon icon,
+			int option) {
+		switch (option) {
+			case 0:
+				addIconInteractively(null);
+				break;
+			case 1:
+				addIconInteractively(icon);
+				postDelayed(this::releaseIcon, 100);
+				break;
+			case 2:
+				AppLauncher.launchAppInfo(context, icon);
+				break;
+			case 3:
+				PickIconActivity.askToHide(context, icon.componentName);
+				break;
+			case 4:
+				returnToList();
+				changeIcon(context, icon);
+				break;
+		}
+	}
+
+	private boolean drawIconOptions(Canvas canvas, float f) {
+		if (iconOptionsOwner == null || f <= 0) {
+			return false;
+		}
+		boolean invalidate = false;
+		float t = 1f;
+		float ad = prefs.getAnimationDuration();
+		if (ad > 0) {
+			t = Math.min(1f,
+					(SystemClock.uptimeMillis() - iconOptionsShownAt) / ad);
+			invalidate = t < 1f;
+		}
+		float alpha = f * t;
+		float scale = .9f + .1f * t;
+
+		canvas.save();
+		canvas.scale(scale, scale, iconOptionsPivotX, iconOptionsPivotY);
+		float radius = listPadding;
+		paintAppShortcuts.setAlpha(Math.round(alpha * alphaAppShortcuts));
+		canvas.drawRoundRect(iconOptionsCard, radius, radius,
+				paintAppShortcuts);
+
+		paintAppShortcutText.setAlpha(Math.round(alpha * alphaText));
+		paintPressed.setAlpha(Math.round(alpha * alphaPressed));
+		float x = iconOptionsCard.left + listPadding;
+		float y = iconOptionsCard.top + iconOptionsPadding;
+		float maxTextWidth = iconOptionsCard.width() - listPadding * 2;
+		for (int i = 0, l = iconOptionLabels.size(); i < l; ++i) {
+			if (i == pressedIconOption) {
+				iconOptionRow.set(iconOptionsCard.left + iconOptionsPadding,
+						y,
+						iconOptionsCard.right - iconOptionsPadding,
+						y + appShortcutHeight);
+				canvas.drawRoundRect(iconOptionRow, iconOptionsPadding,
+						iconOptionsPadding, paintPressed);
+			}
+			CharSequence label = TextUtils.ellipsize(iconOptionLabels.get(i),
+					paintAppShortcutText, maxTextWidth,
+					TextUtils.TruncateAt.END);
+			canvas.drawText(label, 0, label.length(), x,
+					y + appShortcutHeight / 2f + textOffset,
+					paintAppShortcutText);
+			y += appShortcutHeight;
+		}
+		canvas.restore();
+		return invalidate;
 	}
 
 	private void addIconInteractively(Apps.AppIcon appIcon) {

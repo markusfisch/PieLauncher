@@ -75,6 +75,9 @@ public class HomeActivity extends Activity {
 	}
 
 	private void handleBack() {
+		if (pieView.dismissIconOptions()) {
+			return;
+		}
 		if (pieView.inEditMode()) {
 			if (pieView.hasMenuChanges()) {
 				askToDiscardMenuChanges();
@@ -114,7 +117,10 @@ public class HomeActivity extends Activity {
 		if (ev == null) {
 			return false;
 		}
-		if (pieView.inListMode() && gestureDetector.onTouchEvent(ev)) {
+		// A touch while the options of an icon are shown can only pick
+		// an option or dismiss them.
+		if (pieView.inListMode() && !pieView.isShowingIconOptions() &&
+				gestureDetector.onTouchEvent(ev)) {
 			return true;
 		}
 		try {
