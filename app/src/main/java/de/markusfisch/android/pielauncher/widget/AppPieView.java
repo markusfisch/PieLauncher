@@ -1807,6 +1807,11 @@ public class AppPieView extends View {
 	}
 
 	private boolean performEditAction(Context context) {
+		// Ignore swipes that just happen to end on a button.
+		if (grabbedIcon == null && (highlightedAction == null ||
+				!contains(highlightedAction, touch))) {
+			return false;
+		}
 		if (grabbedIcon == null &&
 				contains(iconChangeTwistRect, touch)) {
 			twist = getTwistSegment(twist + PieMenu.HALF_PI) *
