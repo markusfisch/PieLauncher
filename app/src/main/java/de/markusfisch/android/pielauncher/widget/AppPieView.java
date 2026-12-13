@@ -1473,8 +1473,7 @@ public class AppPieView extends View {
 			return false;
 		}
 		iconOptionLabels.clear();
-		iconOptionLabels.add(context.getString(R.string.edit_pie_menu));
-		iconOptionLabels.add(context.getString(R.string.add_to_pie_menu));
+		iconOptionLabels.add(context.getString(getAddToMenuLabel()));
 		iconOptionLabels.add(context.getString(R.string.show_app_info));
 		iconOptionLabels.add(context.getString(R.string.hide_app));
 		if (PieLauncherApp.iconPack.hasPacks()) {
@@ -1486,6 +1485,16 @@ public class AppPieView extends View {
 		pressedIconOption = -1;
 		invalidate();
 		return true;
+	}
+
+	// Name the menu startIconEdit() is going to add the icon to.
+	private int getAddToMenuLabel() {
+		if (!hasSecondaryMenu()) {
+			return R.string.add_to_pie_menu;
+		}
+		return pieMenu.icons == menuSecondary
+				? R.string.add_to_secondary_menu
+				: R.string.add_to_primary_menu;
 	}
 
 	// Place the card below the icon, or above if there's not enough
@@ -1536,19 +1545,16 @@ public class AppPieView extends View {
 			int option) {
 		switch (option) {
 			case 0:
-				addIconInteractively(null);
-				break;
-			case 1:
 				addIconInteractively(icon);
 				postDelayed(this::releaseIcon, 100);
 				break;
-			case 2:
+			case 1:
 				AppLauncher.launchAppInfo(context, icon);
 				break;
-			case 3:
+			case 2:
 				PickIconActivity.askToHide(context, icon.componentName);
 				break;
-			case 4:
+			case 3:
 				returnToList();
 				changeIcon(context, icon);
 				break;

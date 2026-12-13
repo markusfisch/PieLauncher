@@ -125,11 +125,12 @@
 	<string name="skip">Hoppa över</string>
 	<string name="reset">Återställ</string>
 	<string name="edit_app">Redigera app</string>
-	<string name="edit_pie_menu">Redigera cirkelmenyn</string>
 	<string name="discard_menu_changes">Ignorera ändringarna i cirkelmenyn?</string>
 	<string name="save_menu_changes">Spara</string>
 	<string name="discard">Ignorera</string>
 	<string name="add_to_pie_menu">Lägg till i cirkelmenyn</string>
+	<string name="add_to_primary_menu">Lägg till i primärmenyn</string>
+	<string name="add_to_secondary_menu">Lägg till i sekundärmenyn</string>
 	<string name="change_icon">Ändra ikon</string>
 	<string name="hidden_apps">Dolda appar</string>
 	<string name="hide_app">Dölj app</string>

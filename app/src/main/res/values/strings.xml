@@ -125,11 +125,12 @@
 	<string name="skip">Skip</string>
 	<string name="reset">Reset</string>
 	<string name="edit_app">Edit app</string>
-	<string name="edit_pie_menu">Edit pie menu</string>
 	<string name="discard_menu_changes">Discard changes to the pie menu?</string>
 	<string name="save_menu_changes">Save</string>
 	<string name="discard">Discard</string>
 	<string name="add_to_pie_menu">Add to pie menu</string>
+	<string name="add_to_primary_menu">Add to primary menu</string>
+	<string name="add_to_secondary_menu">Add to secondary menu</string>
 	<string name="change_icon">Change icon</string>
 	<string name="hidden_apps">Hidden apps</string>
 	<string name="hide_app">Hide app</string>

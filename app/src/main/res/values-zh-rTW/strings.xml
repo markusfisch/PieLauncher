@@ -125,11 +125,12 @@
 	<string name="skip">略過</string>
 	<string name="reset">重設</string>
 	<string name="edit_app">編輯應用程式</string>
-	<string name="edit_pie_menu">編輯圓餅選單</string>
 	<string name="discard_menu_changes">要捨棄對圓餅選單的變更嗎？</string>
 	<string name="save_menu_changes">儲存</string>
 	<string name="discard">捨棄</string>
 	<string name="add_to_pie_menu">加入圓餅選單</string>
+	<string name="add_to_primary_menu">加入主要選單</string>
+	<string name="add_to_secondary_menu">加入次要選單</string>
 	<string name="change_icon">變更圖示</string>
 	<string name="hidden_apps">已隱藏的應用程式</string>
 	<string name="hide_app">隱藏應用程式</string>

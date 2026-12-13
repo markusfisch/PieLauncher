@@ -125,11 +125,12 @@
 	<string name="skip">Далее</string>
 	<string name="reset">Сброс</string>
 	<string name="edit_app">Редактировать приложение</string>
-	<string name="edit_pie_menu">Редактировать круговое меню</string>
 	<string name="discard_menu_changes">Отменить изменения кругового меню?</string>
 	<string name="save_menu_changes">Сохранить</string>
 	<string name="discard">Отменить</string>
 	<string name="add_to_pie_menu">Добавить в меню</string>
+	<string name="add_to_primary_menu">Добавить в основное меню</string>
+	<string name="add_to_secondary_menu">Добавить во вторичное меню</string>
 	<string name="change_icon">Заменить иконку</string>
 	<string name="hidden_apps">Скрытые приложения</string>
 	<string name="hide_app">Скрыть приложение</string>

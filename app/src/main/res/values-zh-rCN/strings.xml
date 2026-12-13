@@ -125,11 +125,12 @@
 	<string name="skip">跳过</string>
 	<string name="reset">重置</string>
 	<string name="edit_app">编辑应用程序</string>
-	<string name="edit_pie_menu">编辑饼状菜单</string>
 	<string name="discard_menu_changes">放弃对饼状菜单的更改？</string>
 	<string name="save_menu_changes">保存</string>
 	<string name="discard">放弃</string>
 	<string name="add_to_pie_menu">添加到菜单</string>
+	<string name="add_to_primary_menu">添加到主菜单</string>
+	<string name="add_to_secondary_menu">添加到次级菜单</string>
 	<string name="change_icon">更改图标</string>
 	<string name="hidden_apps">隐藏的应用程序</string>
 	<string name="hide_app">隐藏应用程序</string>

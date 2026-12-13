@@ -125,11 +125,12 @@
 	<string name="skip">Pular</string>
 	<string name="reset">Redefinir</string>
 	<string name="edit_app">Editar aplicativo</string>
-	<string name="edit_pie_menu">Editar menu Pie</string>
 	<string name="discard_menu_changes">Descartar as alterações no menu Pie?</string>
 	<string name="save_menu_changes">Salvar</string>
 	<string name="discard">Descartar</string>
 	<string name="add_to_pie_menu">Adicionar ao menu Pie</string>
+	<string name="add_to_primary_menu">Adicionar ao menu principal</string>
+	<string name="add_to_secondary_menu">Adicionar ao menu secundário</string>
 	<string name="change_icon">Alterar ícone</string>
 	<string name="hidden_apps">Aplicativos ocultos</string>
 	<string name="hide_app">Ocultar aplicativo</string>
