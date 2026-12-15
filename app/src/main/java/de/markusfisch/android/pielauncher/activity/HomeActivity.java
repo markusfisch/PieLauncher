@@ -30,11 +30,14 @@ import de.markusfisch.android.pielauncher.view.SoftKeyboard;
 import de.markusfisch.android.pielauncher.view.SystemBars;
 import de.markusfisch.android.pielauncher.widget.AppPieView;
 import de.markusfisch.android.pielauncher.widget.Dialog;
+import de.markusfisch.android.pielauncher.widget.PageSwipe;
+import de.markusfisch.android.pielauncher.widget.Toaster;
 
 public class HomeActivity extends Activity {
 	private Preferences prefs;
 	private SoftKeyboard kb;
 	private GestureDetector gestureDetector;
+	private PageSwipe pageSwipe;
 	private ToolbarBackground toolbarBackground;
 	private AppPieView pieView;
 	private EditText searchInput;
@@ -53,6 +56,7 @@ public class HomeActivity extends Activity {
 
 		@Override
 		public void onProfilesChanged() {
+			pageSwipe.abort();
 			Editable editable = searchInput.getText();
 			updateAfterTextChange = false;
 			if (editable.toString().trim().startsWith(".")) {
@@ -75,6 +79,10 @@ public class HomeActivity extends Activity {
 	}
 
 	private void handleBack() {
+		if (pageSwipe.isSwiping()) {
+			pageSwipe.swipeTo(PageSwipe.FIRST_PAGE);
+			return;
+		}
 		if (pieView.dismissIconOptions()) {
 			return;
 		}
@@ -105,17 +113,18 @@ public class HomeActivity extends Activity {
 			return;
 		}
 		if (discard) {
-			pieView.cancelEditMode();
-		} else {
-			pieView.endEditMode();
+			pieView.discardMenuChanges();
 		}
-		showAllApps();
+		slideToDrawer();
 	}
 
 	@Override
 	public boolean dispatchTouchEvent(MotionEvent ev) {
 		if (ev == null) {
 			return false;
+		}
+		if (pageSwipe.onTouchEvent(ev)) {
+			return true;
 		}
 		// A touch while the options of an icon are shown can only pick
 		// an option or dismiss them.
@@ -152,6 +161,8 @@ public class HomeActivity extends Activity {
 		pieView = findViewById(R.id.pie);
 		searchInput = findViewById(R.id.search);
 		prefsButton = findViewById(R.id.preferences);
+
+		pageSwipe = new PageSwipe(pieView, new DrawerAndEditor());
 
 		initPieView();
 		initPrefsButton();
@@ -274,6 +285,7 @@ public class HomeActivity extends Activity {
 	@Override
 	protected void onPause() {
 		super.onPause();
+		pageSwipe.abort();
 		pausedAt = SystemClock.uptimeMillis();
 	}
 
@@ -297,12 +309,22 @@ public class HomeActivity extends Activity {
 			@Override
 			public void onOpenList(boolean resume) {
 				showAllAppsOnResume = resume;
-				showAllApps();
+				if (pieView.inEditMode()) {
+					slideToDrawer();
+				} else {
+					showAllApps();
+				}
 			}
 
 			@Override
 			public void onHideList() {
 				hideAllApps();
+			}
+
+			@Override
+			public void onTakeIconToEditor() {
+				kb.hideFrom(searchInput);
+				pageSwipe.slideIn();
 			}
 
 			@Override
@@ -327,7 +349,7 @@ public class HomeActivity extends Activity {
 	private void initPrefsButton() {
 		prefsButton.setOnClickListener(v -> showPreferences());
 		prefsButton.setOnLongClickListener(v -> {
-			showEditor();
+			slideToEditor();
 			return true;
 		});
 	}
@@ -358,7 +380,7 @@ public class HomeActivity extends Activity {
 					return;
 				} else if (s.equals(",,")) {
 					e.clear();
-					showEditor();
+					slideToEditor();
 					return;
 				}
 				// Replace ". " before updateAppList().
@@ -432,6 +454,18 @@ public class HomeActivity extends Activity {
 		pieView.showEditor();
 	}
 
+	private void slideToEditor() {
+		pieView.dismissIconOptions();
+		pageSwipe.swipeTo(PageSwipe.SECOND_PAGE);
+	}
+
+	private void slideToDrawer() {
+		if (!pageSwipe.swipeTo(PageSwipe.FIRST_PAGE)) {
+			pieView.endEditMode();
+			showAllApps();
+		}
+	}
+
 	private void hidePrefsButton() {
 		if (prefsButton.getVisibility() == View.VISIBLE) {
 			prefsButton.setVisibility(View.GONE);
@@ -439,16 +473,25 @@ public class HomeActivity extends Activity {
 	}
 
 	private void showAllApps() {
+		pageSwipe.abort();
 		if (isSearchVisible()) {
 			return;
 		}
+		prepareAllApps();
+		openAllApps();
+	}
 
-		searchInput.setVisibility(View.VISIBLE);
-		prefsButton.setVisibility(View.VISIBLE);
-		setAlpha(searchInput, 1f);
+	private void openAllApps() {
 		if (prefs.displayKeyboard()) {
 			kb.showFor(searchInput);
 		}
+		pieView.showList();
+	}
+
+	private void prepareAllApps() {
+		searchInput.setVisibility(View.VISIBLE);
+		prefsButton.setVisibility(View.VISIBLE);
+		setAlpha(searchInput, 1f);
 
 		// Clear search input.
 		Editable editable = searchInput.getText();
@@ -457,7 +500,6 @@ public class HomeActivity extends Activity {
 		updateAfterTextChange = true;
 
 		updateAppList(true);
-		pieView.showList();
 	}
 
 	private void setAlpha(View view, float alpha) {
@@ -466,7 +508,14 @@ public class HomeActivity extends Activity {
 		}
 	}
 
+	private void setTranslationX(View view, float x) {
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.HONEYCOMB) {
+			view.setTranslationX(x);
+		}
+	}
+
 	private void hideAllApps() {
+		pageSwipe.abort();
 		if (isSearchVisible()) {
 			searchInput.setVisibility(View.GONE);
 			hideKeyboadAndPrefsButton();
@@ -524,6 +573,90 @@ public class HomeActivity extends Activity {
 		getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(
 				onBackInvokedCallback);
 		onBackInvokedCallback = null;
+	}
+
+	// The app drawer and, to the right of it, the editor.
+	private class DrawerAndEditor implements PageSwipe.Listener {
+		@Override
+		public boolean canSwipe(MotionEvent event) {
+			if (pieView.inListMode()) {
+				return !pieView.isShowingIconOptions() &&
+						// Swiping in the search input moves the cursor.
+						event.getY() >= searchInput.getBottom();
+			}
+			return pieView.inEditMode();
+		}
+
+		@Override
+		public int getCurrentPage() {
+			return pieView.inEditMode()
+					? PageSwipe.SECOND_PAGE
+					: PageSwipe.FIRST_PAGE;
+		}
+
+		@Override
+		public boolean onSwipeStart() {
+			boolean fromEditor = pieView.inEditMode();
+			if ((!fromEditor && !pieView.inListMode()) ||
+					pieView.isHoldingIcon() ||
+					pieView.isShowingIconOptions()) {
+				return false;
+			}
+			if (!fromEditor && PieLauncherApp.apps.isIndexing()) {
+				// Stay in the list because the editor wouldn't open.
+				Toaster.toast(HomeActivity.this,
+						R.string.editor_unavailable_while_loading);
+				return false;
+			}
+			cancelTouch();
+			if (fromEditor) {
+				prepareAllApps();
+			} else {
+				kb.hideFrom(searchInput);
+			}
+			pieView.startPaging();
+			return true;
+		}
+
+		@Override
+		public void onSwipe(float position) {
+			float x = -Math.round(position * pieView.getWidth());
+			setTranslationX(searchInput, x);
+			setTranslationX(prefsButton, x);
+			pieView.setPagePosition(position);
+		}
+
+		@Override
+		public void onSwipeEnd(int fromPage, int toPage) {
+			setTranslationX(searchInput, 0f);
+			setTranslationX(prefsButton, 0f);
+			if (toPage == PageSwipe.SECOND_PAGE) {
+				searchInput.setVisibility(View.GONE);
+				hidePrefsButton();
+				if (fromPage != toPage) {
+					showEditor();
+				}
+			} else if (fromPage != toPage) {
+				// Keeps the changes like the add button does.
+				pieView.endEditMode();
+				openAllApps();
+			}
+			pieView.stopPaging();
+			if (toPage == PageSwipe.SECOND_PAGE && !pieView.inEditMode()) {
+				// Indexing began during the swipe.
+				showAllApps();
+			}
+		}
+
+		// Take the touch away from the views and the gesture detector.
+		private void cancelTouch() {
+			long now = SystemClock.uptimeMillis();
+			MotionEvent cancel = MotionEvent.obtain(now, now,
+					MotionEvent.ACTION_CANCEL, 0f, 0f, 0);
+			gestureDetector.onTouchEvent(cancel);
+			HomeActivity.super.dispatchTouchEvent(cancel);
+			cancel.recycle();
+		}
 	}
 
 	private class FlingListener extends GestureDetector.SimpleOnGestureListener {
