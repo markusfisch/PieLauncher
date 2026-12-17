@@ -29,10 +29,6 @@ public class CanvasPieMenu<T extends CanvasPieMenu.CanvasIcon> extends PieMenu<T
 			smoothedY = y;
 		}
 
-		public void shiftPosition(int dx) {
-			smoothedX += dx;
-		}
-
 		public void draw(
 				Canvas canvas,
 				double iconSize,

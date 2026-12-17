@@ -60,9 +60,6 @@ public class AppPieView extends View {
 
 		void onHideList();
 
-		// Invoked when an icon is taken from the list to the editor.
-		void onTakeIconToEditor();
-
 		void onScrollList(int y, boolean isScrolling);
 
 		void onDragDown(float alpha);
@@ -247,15 +244,6 @@ public class AppPieView extends View {
 	private float iconOptionsScale;
 	private float iconOptionsAlpha;
 	private int pressedIconOption = -1;
-	// True while the list and the editor move like two adjacent pages.
-	private boolean paging = false;
-	// From 0 (list) to 1 (editor).
-	private float pagePosition;
-	// Scroll position of the list if the view itself isn't scrolled
-	// anymore because the mode has already changed.
-	private int pageListScrollY;
-	private int pageEditX;
-	private int grabbedIconEditX;
 
 	public AppPieView(Context context, AttributeSet attr) {
 		super(context, attr);
@@ -442,47 +430,6 @@ public class AppPieView extends View {
 		invalidate();
 	}
 
-	public boolean isHoldingIcon() {
-		return grabbedIcon != null;
-	}
-
-	// Show the list and the editor next to each other, without changing
-	// the mode.
-	public void startPaging() {
-		resetHighlightedAction();
-		if (mode == MODE_LIST) {
-			ensureEditableMenu();
-			updateSplitPieIcon();
-		}
-		// Have the icons in place from the start so only the page moves.
-		int centerX = viewWidth >> 1;
-		int centerY = viewHeight >> 1;
-		setCenter(centerX, centerY);
-		pieMenu.calculate(centerX, centerY);
-		pieMenu.initSmoothing();
-		setVerticalScrollBarEnabled(false);
-		pagePosition = mode == MODE_EDIT ? 1f : 0f;
-		pageListScrollY = 0;
-		paging = true;
-		invalidate();
-	}
-
-	public void setPagePosition(float position) {
-		pagePosition = position;
-		invalidate();
-	}
-
-	// Must be called after switching the mode to the page to stay on.
-	public void stopPaging() {
-		paging = false;
-		pageListScrollY = 0;
-		// The pages are in place already, so skip any fading.
-		fadeList.set(mode == MODE_LIST);
-		fadeEdit.set(mode == MODE_EDIT);
-		setVerticalScrollBarEnabled(mode == MODE_LIST);
-		invalidate();
-	}
-
 	public boolean isEmpty() {
 		return appList == null || appList.isEmpty();
 	}
@@ -586,8 +533,7 @@ public class AppPieView extends View {
 				prefs.openListWith() != sessionOpenListWith;
 	}
 
-	// Restore the menus from before the session.
-	public void discardMenuChanges() {
+	public void cancelEditMode() {
 		if (mode != MODE_EDIT) {
 			return;
 		}
@@ -604,7 +550,7 @@ public class AppPieView extends View {
 		// endEditMode() stores the restored values.
 		applyPiePreferences();
 		updateChangePieIcons();
-		invalidate();
+		endEditMode();
 	}
 
 	public void endEditMode() {
@@ -644,14 +590,6 @@ public class AppPieView extends View {
 				fadePie.isFadingOut(now) ? ad * 3f : ad);
 		float fList = Math.min(fadeList.get(now, ad), dragProgress);
 		float fEdit = fadeEdit.get(now, ad);
-		int listX = 0;
-		pageEditX = 0;
-		if (paging) {
-			// Both pages just move and don't fade.
-			fList = fEdit = 1f;
-			listX = -Math.round(pagePosition * viewWidth);
-			pageEditX = listX + viewWidth;
-		}
 		float fMax = easeSlowerIn(Math.max(fPie, Math.max(fList, fEdit)));
 
 		int bbr = prefs.getBackgroundBlurRadius();
@@ -687,8 +625,6 @@ public class AppPieView extends View {
 		appShortcutsVisible = shortcutsHeight > 0 && fList > 0 &&
 				!isDraggingDownList() && iconOptionsOwner == null;
 
-		canvas.save();
-		canvas.translate(listX, -pageListScrollY);
 		Canvas listCanvas = getRecordingCanvas(listRenderNode, canvas);
 		currentListBlur = applyBlurOut(listRenderNode, currentListBlur, fList);
 		invalidate |= drawList(listCanvas, fList, shortcutsHeight);
@@ -722,13 +658,7 @@ public class AppPieView extends View {
 		} else {
 			drawRenderNode(listRenderNode, canvas);
 		}
-		canvas.restore();
-
-		canvas.save();
-		// The editor doesn't scroll with the list.
-		canvas.translate(pageEditX, paging ? getScrollY() : 0);
 		invalidate |= drawEditor(canvas, fEdit);
-		canvas.restore();
 
 		if (invalidate) {
 			invalidate();
@@ -1687,15 +1617,13 @@ public class AppPieView extends View {
 		if (!beginMenuEdit(appIcon)) {
 			return;
 		}
-		int scrollY = getScrollY();
-		hideList();
+		if (listListener != null) {
+			listListener.onHideList();
+		}
+		fadeList.fadeOut();
 		neverDropped = true;
 		startIconEdit(appIcon);
-		if (listListener != null) {
-			startPaging();
-			pageListScrollY = scrollY;
-			listListener.onTakeIconToEditor();
-		}
+		resetScrollWithoutAnimation();
 		invalidate();
 	}
 
@@ -1707,7 +1635,10 @@ public class AppPieView extends View {
 	}
 
 	private void startIconEdit(Apps.AppIcon icon) {
-		ensureEditableMenu();
+		if (pieMenu.icons != menuPrimary &&
+				pieMenu.icons != menuSecondary) {
+			setMenu(menuPrimary);
+		}
 		if (mode != MODE_EDIT) {
 			beginSession();
 		}
@@ -1724,13 +1655,6 @@ public class AppPieView extends View {
 		if (mode != MODE_EDIT) {
 			fadeEdit.fadeIn();
 			mode = MODE_EDIT;
-		}
-	}
-
-	private void ensureEditableMenu() {
-		if (pieMenu.icons != menuPrimary &&
-				pieMenu.icons != menuSecondary) {
-			setMenu(menuPrimary);
 		}
 	}
 
@@ -1907,6 +1831,7 @@ public class AppPieView extends View {
 			return true;
 		} else if (contains(iconStartRect, touch)) {
 			if (grabbedIcon == null) {
+				endEditMode();
 				if (listListener != null) {
 					listListener.onOpenList(false);
 				}
@@ -1933,7 +1858,7 @@ public class AppPieView extends View {
 				Apps.AppIcon icon = grabbedIcon;
 				rollback();
 				if (neverDropped) {
-					releaseIcon();
+					fadeOutMode();
 					returnToList();
 				}
 				if (PieLauncherApp.iconPack.hasPacks()) {
@@ -2308,7 +2233,7 @@ public class AppPieView extends View {
 		int vpad = (cellHeight - iconAndTextHeight) / 2;
 		int labelX = cellWidth >> 1;
 		int labelY = cellHeight - vpad - Math.round(textOffset);
-		int scrollY = getScrollY() + pageListScrollY;
+		int scrollY = getScrollY();
 		int viewTop = scrollY - cellHeight;
 		int viewBottom = scrollY + viewHeight;
 		int x = listPadding;
@@ -2387,7 +2312,7 @@ public class AppPieView extends View {
 				? getBottomInset() + listPadding : getPaddingBottom();
 		int viewHeightMinusPadding = viewHeight - bottomInset;
 		maxScrollY = Math.max(maxHeight - viewHeightMinusPadding, 0);
-		if (mode == MODE_LIST && scrollY > maxScrollY) {
+		if (scrollY > maxScrollY) {
 			int newScrollY = clamp(scrollY, 0, maxScrollY);
 			lastScrollY = newScrollY;
 			scrollList(newScrollY, false);
@@ -2725,19 +2650,15 @@ public class AppPieView extends View {
 
 			if (lastInsertAt < 0) {
 				pieMenu.calculate(centerX, centerY);
-				grabbedIcon.x = touch.x - pageEditX;
+				grabbedIcon.x = touch.x;
 				grabbedIcon.y = touch.y;
 				pieMenu.initSmoothing();
-				grabbedIconEditX = pageEditX;
 			}
 			lastInsertAt = insertAt;
 		}
 
 		pieMenu.calculate(touch.x, touch.y);
-		// Keep the icon at the touch while the editor slides in.
-		grabbedIcon.shiftPosition(grabbedIconEditX - pageEditX);
-		grabbedIconEditX = pageEditX;
-		grabbedIcon.x = touch.x - pageEditX;
+		grabbedIcon.x = touch.x;
 		grabbedIcon.y = touch.y;
 	}
 
@@ -3153,15 +3074,6 @@ public class AppPieView extends View {
 			fadeInFrom = 0;
 			fadeInTo = 0;
 			fadeOutFrom = now;
-		}
-
-		// Set to fully visible or invisible without an animation.
-		private void set(boolean visible) {
-			fadeInFrom = visible ? 1 : 0;
-			fadeInTo = 0;
-			fadeOutFrom = 0;
-			maxIn = 1f;
-			minOut = 0f;
 		}
 
 		private boolean isVisible() {
