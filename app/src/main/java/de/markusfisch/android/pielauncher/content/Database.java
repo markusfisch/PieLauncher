@@ -150,8 +150,7 @@ public class Database {
 					// Alias reconciliation can resolve an old key to a new
 					// component.
 					icons.remember(
-							hidden ? key : new LauncherItemKey(
-									icon.componentName, icon.userHandle),
+							hidden ? key : icon.getKey(),
 							hidden, icon);
 				}
 				if (icon != null) {
@@ -206,7 +205,7 @@ public class Database {
 		} else {
 			keys = new ArrayList<>(icons.size());
 			for (Apps.AppIcon icon : icons) {
-				keys.add(new LauncherItemKey(icon.componentName, icon.userHandle));
+				keys.add(icon.getKey());
 			}
 		}
 		if (isMainThread()) {

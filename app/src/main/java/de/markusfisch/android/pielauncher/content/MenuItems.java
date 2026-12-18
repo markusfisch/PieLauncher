@@ -32,7 +32,7 @@ public class MenuItems extends ArrayList<Apps.AppIcon> {
 	List<LauncherItemKey> snapshotKeys() {
 		List<LauncherItemKey> visible = new ArrayList<>(size());
 		for (Apps.AppIcon icon : this) {
-			visible.add(new LauncherItemKey(icon.componentName, icon.userHandle));
+			visible.add(icon.getKey());
 		}
 		Set<LauncherItemKey> visibleKeys = new HashSet<>(visible);
 		Iterator<LauncherItemKey> edited = visible.iterator();
@@ -40,7 +40,7 @@ public class MenuItems extends ArrayList<Apps.AppIcon> {
 		for (LauncherItemKey storedKey : storedOrder) {
 			Apps.AppIcon original = visibleSlots.get(storedKey);
 			LauncherItemKey key = original == null ? storedKey :
-					new LauncherItemKey(original.componentName, original.userHandle);
+					original.getKey();
 			if (unavailable.contains(key) && !visibleKeys.contains(key)) {
 				merged.add(key);
 			} else if (visibleKeys.contains(key) && edited.hasNext()) {
@@ -60,13 +60,13 @@ public class MenuItems extends ArrayList<Apps.AppIcon> {
 		storedOrder = snapshotKeys();
 		visibleSlots.clear();
 		for (Apps.AppIcon icon : this) {
-			visibleSlots.put(new LauncherItemKey(icon.componentName, icon.userHandle), icon);
+			visibleSlots.put(icon.getKey(), icon);
 		}
 		Iterator<Apps.AppIcon> it = iterator();
 		while (it.hasNext()) {
 			Apps.AppIcon icon = it.next();
 			if (users.contains(icon.userHandle)) {
-				LauncherItemKey key = new LauncherItemKey(icon.componentName, icon.userHandle);
+				LauncherItemKey key = icon.getKey();
 				unavailable.add(key);
 				visibleSlots.remove(key);
 				it.remove();
@@ -78,7 +78,7 @@ public class MenuItems extends ArrayList<Apps.AppIcon> {
 		Iterator<Apps.AppIcon> it = iterator();
 		while (it.hasNext()) {
 			Apps.AppIcon icon = it.next();
-			if (keys.contains(new LauncherItemKey(icon.componentName, icon.userHandle))) {
+			if (keys.contains(icon.getKey())) {
 				it.remove();
 			}
 		}

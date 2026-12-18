@@ -74,10 +74,8 @@ public class Apps {
 				String label,
 				Drawable icon,
 				UserHandle userHandle) {
-			super(Converter.getBitmapFromDrawable(icon));
-			this.componentName = componentName;
-			this.label = label;
-			this.userHandle = userHandle;
+			this(componentName, label, Converter.getBitmapFromDrawable(icon),
+					userHandle);
 		}
 
 		AppIcon(ComponentName componentName,
@@ -88,6 +86,10 @@ public class Apps {
 			this.componentName = componentName;
 			this.label = label;
 			this.userHandle = userHandle;
+		}
+
+		public LauncherItemKey getKey() {
+			return new LauncherItemKey(componentName, userHandle);
 		}
 
 		byte[] iconBytes;
@@ -118,6 +120,8 @@ public class Apps {
 
 	private static final int RECONCILED_MENU = 1;
 	private static final int RETRY_PACKAGE = 2;
+	// Alias switches may briefly leave no launcher activity enabled.
+	private static final long PACKAGE_RETRY_DELAY_MILLIS = 1000L;
 
 	private final Handler handler = new Handler(Looper.getMainLooper());
 	private final HashSet<LauncherItemKey> pendingPackageRetries =
@@ -208,7 +212,7 @@ public class Apps {
 		if (!isShortcut(icon)) {
 			return;
 		}
-		LauncherItemKey key = new LauncherItemKey(icon.componentName, icon.userHandle);
+		LauncherItemKey key = icon.getKey();
 		removedPinnedShortcuts.add(key);
 		PieLauncherApp.getDatabase(context).removePinnedShortcut(icon);
 		apps.remove(key);
@@ -248,9 +252,9 @@ public class Apps {
 		if (editingMenu && updateListener != null) {
 			updateListener.onProfilesChanged();
 		}
-		removePackageFromApps(apps, packageName, userHandle, true);
-		removePackageFromPieMenu(menuPrimary, packageName, userHandle);
-		removePackageFromPieMenu(menuSecondary, packageName, userHandle);
+		removePackage(apps.values(), packageName, userHandle, true);
+		removePackage(menuPrimary, packageName, userHandle, true);
+		removePackage(menuSecondary, packageName, userHandle, true);
 		if (indexing) {
 			// An index that started before this removal still has
 			// the package in its snapshot and would restore it.
@@ -296,7 +300,8 @@ public class Apps {
 		if (!indexAppsAsync(context, packageName, userHandle)) {
 			Context appContext = context.getApplicationContext();
 			handler.postDelayed(() -> updatePackageAsync(
-					appContext, packageName, userHandle), 1000L);
+					appContext, packageName, userHandle),
+					PACKAGE_RETRY_DELAY_MILLIS);
 		}
 	}
 
@@ -319,24 +324,14 @@ public class Apps {
 		Iterator<AppIcon> it = allApps.values().iterator();
 		while (it.hasNext()) {
 			AppIcon icon = it.next();
-			Boolean locked = lockedProfiles.get(icon.userHandle);
-			if (locked == null) {
-				locked = AppLauncher.isPrivateProfileLocked(context, icon.userHandle);
-				lockedProfiles.put(icon.userHandle, locked);
-			}
-			if (locked) {
+			if (isLocked(context, lockedProfiles, icon.userHandle)) {
 				removed.add(icon.userHandle);
 				it.remove();
 			}
 		}
 		for (List<AppIcon> menu : Arrays.asList(primary, secondary)) {
 			for (AppIcon icon : menu) {
-				Boolean locked = lockedProfiles.get(icon.userHandle);
-				if (locked == null) {
-					locked = AppLauncher.isPrivateProfileLocked(context, icon.userHandle);
-					lockedProfiles.put(icon.userHandle, locked);
-				}
-				if (locked) {
+				if (isLocked(context, lockedProfiles, icon.userHandle)) {
 					removed.add(icon.userHandle);
 				}
 			}
@@ -345,6 +340,18 @@ public class Apps {
 		primary.hideProfiles(removed);
 		secondary.hideProfiles(removed);
 		return !removed.isEmpty();
+	}
+
+	private static boolean isLocked(
+			Context context,
+			Map<UserHandle, Boolean> cache,
+			UserHandle user) {
+		Boolean locked = cache.get(user);
+		if (locked == null) {
+			locked = AppLauncher.isPrivateProfileLocked(context, user);
+			cache.put(user, locked);
+		}
+		return locked;
 	}
 
 	public boolean isEmpty() {
@@ -410,9 +417,9 @@ public class Apps {
 			// Unchanged icons stay owned by the UI thread.
 			newApps.putAll(oldApps);
 			newApps.unavailableProfiles.addAll(oldApps.unavailableProfiles);
-			removePackageFromApps(newApps, packageRestriction, userRestriction,
-					false);
-			// No need to call removePackageFromPieMenu() because the
+			removePackage(newApps.values(), packageRestriction,
+					userRestriction, false);
+			// No need to remove the package from the menus because the
 			// menu will be re-created by getPrimaryMenu() after indexing.
 		}
 		PieLauncherApp.getDatabase(appContext).execute(() -> {
@@ -489,7 +496,8 @@ public class Apps {
 		handler.post(() -> updateApps(context, newApps, menus, true));
 		if ((reconciliation & RETRY_PACKAGE) != 0) {
 			handler.postDelayed(() -> updatePackageAsync(context,
-					packageRestriction, userRestriction), 1000L);
+					packageRestriction, userRestriction),
+					PACKAGE_RETRY_DELAY_MILLIS);
 		}
 	}
 
@@ -580,7 +588,7 @@ public class Apps {
 		// already running clears the map before the next one re-injects it.
 		PieLauncherApp.getDatabase(context).storePinnedShortcut(icon);
 		handler.post(() -> {
-			LauncherItemKey key = new LauncherItemKey(icon.componentName, icon.userHandle);
+			LauncherItemKey key = icon.getKey();
 			removedPinnedShortcuts.remove(key);
 			if (AppLauncher.isPrivateProfileLocked(context, icon.userHandle)) {
 				return;
@@ -818,10 +826,9 @@ public class Apps {
 	private static void removeApps(
 			Map<LauncherItemKey, AppIcon> allApps,
 			Set<ComponentName> componentNames) {
-		Iterator<Map.Entry<LauncherItemKey, AppIcon>> it =
-				allApps.entrySet().iterator();
+		Iterator<AppIcon> it = allApps.values().iterator();
 		while (it.hasNext()) {
-			if (componentNames.contains(it.next().getValue().componentName)) {
+			if (componentNames.contains(it.next().componentName)) {
 				it.remove();
 			}
 		}
@@ -1017,7 +1024,7 @@ public class Apps {
 			if (!menu.contains(drawerIcon)) {
 				menu.add(0, drawerIcon);
 			}
-			removePackageFromApps(allApps, drawerPackageName, null, false);
+			removePackage(allApps.values(), drawerPackageName, null, false);
 		} else {
 			drawerPackageName = null;
 		}
@@ -1069,30 +1076,16 @@ public class Apps {
 		return new ComponentName(info.packageName, info.name);
 	}
 
-	private static void removePackageFromApps(
-			Map<LauncherItemKey, AppIcon> allApps,
+	// Works for menus and for the values of the apps map.
+	private static void removePackage(
+			Iterable<AppIcon> icons,
 			String packageName,
 			UserHandle userHandle,
 			boolean includeShortcuts) {
-		Iterator<Map.Entry<LauncherItemKey, AppIcon>> it =
-				allApps.entrySet().iterator();
-		while (it.hasNext()) {
-			AppIcon appIcon = it.next().getValue();
-			if (isPackageMatch(appIcon, packageName, includeShortcuts) &&
-					(userHandle == null || userHandle.equals(appIcon.userHandle))) {
-				it.remove();
-			}
-		}
-	}
-
-	private void removePackageFromPieMenu(
-			List<AppIcon> icons,
-			String packageName,
-			UserHandle userHandle) {
 		Iterator<AppIcon> it = icons.iterator();
 		while (it.hasNext()) {
 			AppIcon appIcon = it.next();
-			if (isPackageMatch(appIcon, packageName, true) &&
+			if (isPackageMatch(appIcon, packageName, includeShortcuts) &&
 					(userHandle == null || userHandle.equals(appIcon.userHandle))) {
 				it.remove();
 			}
