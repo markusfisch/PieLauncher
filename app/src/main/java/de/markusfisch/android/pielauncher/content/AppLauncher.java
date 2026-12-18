@@ -209,6 +209,31 @@ public class AppLauncher {
 		}
 	}
 
+	// Whether any profile may still have launcher activities of the
+	// package. A paused or locked profile can't be queried, so it is
+	// assumed to have them.
+	@SuppressLint("UseRequiresApi")
+	@TargetApi(Build.VERSION_CODES.LOLLIPOP)
+	public static boolean mayHavePackageInAnyProfile(
+			Context context,
+			String packageName) {
+		if (!HAS_LAUNCHER_APP) {
+			// There is only one profile.
+			return false;
+		}
+		LauncherApps la = getLauncherApps(context);
+		UserManager um = getUserManager(context);
+		for (UserHandle profile : getProfiles(um)) {
+			if (isPrivateProfileLocked(context, profile) ||
+					(Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
+							!um.isUserUnlocked(profile)) ||
+					!getActivityList(la, packageName, profile).isEmpty()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public static boolean unlockPrivateProfile(
 			Context context,
 			Runnable onResume) {

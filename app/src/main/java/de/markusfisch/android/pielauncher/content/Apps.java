@@ -234,7 +234,12 @@ public class Apps {
 		Context appContext = context.getApplicationContext();
 		PieLauncherApp.getDatabase(context).execute(() -> {
 			try {
-				hiddenAppsStorage.removeAndStore(appContext, packageName);
+				// Hidden apps aren't stored per profile, so keep them
+				// while another profile still has the package.
+				if (!AppLauncher.mayHavePackageInAnyProfile(appContext,
+						packageName)) {
+					hiddenAppsStorage.removeAndStore(appContext, packageName);
+				}
 				PieLauncherApp.getDatabase(appContext).removePackage(
 						packageName, userHandle);
 			} finally {
