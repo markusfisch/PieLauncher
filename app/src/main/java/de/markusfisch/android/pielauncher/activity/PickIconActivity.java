@@ -12,7 +12,6 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
 import android.view.Window;
-import android.widget.AbsListView;
 import android.widget.EditText;
 import android.widget.GridView;
 
@@ -41,7 +40,7 @@ public class PickIconActivity extends Activity {
 		void onHide();
 	}
 
-	private static final String COMPONENT_NAME = "package_name";
+	private static final String COMPONENT_NAME = "component_name";
 
 	private final Handler handler = new Handler(Looper.getMainLooper());
 	private final ExecutorService executor =
@@ -131,28 +130,8 @@ public class PickIconActivity extends Activity {
 		initSwitchPack();
 
 		Window window = getWindow();
-		gridView.setOnScrollListener(new AbsListView.OnScrollListener() {
-			@Override
-			public void onScrollStateChanged(AbsListView view, int scrollState) {
-			}
-
-			@Override
-			public void onScroll(AbsListView view, int firstVisibleItem,
-					int visibleItemCount, int totalItemCount) {
-				if (visibleItemCount < 1) {
-					return;
-				}
-				int y = 0xffff;
-				if (firstVisibleItem == 0) {
-					View child = view.getChildAt(0);
-					y = child.getTop() - view.getPaddingTop();
-					if (y != 0) {
-						kb.hideFrom(searchInput);
-					}
-				}
-				toolbar.setBackgroundColor(toolbarBackground.getColorForY(y));
-			}
-		});
+		gridView.setOnScrollListener(toolbarBackground.newScrollListener(
+				toolbar, () -> kb.hideFrom(searchInput)));
 		SystemBars.addPaddingFromWindowInsets(toolbar, gridView);
 		SystemBars.setTransparentSystemBars(window);
 		SystemBars.setNavigationBarColor(window,
@@ -198,12 +177,11 @@ public class PickIconActivity extends Activity {
 					return;
 				}
 				iconAdapter.clear();
-				String query = e.toString();
 				Locale defaultLocale = Locale.getDefault();
-				for (int i = 0, size = drawableNames.size(); i < size; ++i) {
-					if (drawableNames.get(i).toLowerCase(defaultLocale)
-							.contains(query.toLowerCase(defaultLocale))) {
-						iconAdapter.add(drawableNames.get(i));
+				String query = e.toString().toLowerCase(defaultLocale);
+				for (String name : drawableNames) {
+					if (name.toLowerCase(defaultLocale).contains(query)) {
+						iconAdapter.add(name);
 					}
 				}
 			}

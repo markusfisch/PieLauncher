@@ -20,7 +20,6 @@ import android.os.UserHandle;
 import android.util.Pair;
 import android.view.View;
 import android.view.Window;
-import android.widget.AbsListView;
 import android.widget.ListView;
 
 import java.util.ArrayList;
@@ -42,6 +41,10 @@ import de.markusfisch.android.pielauncher.widget.Dialog;
 import de.markusfisch.android.pielauncher.widget.Toaster;
 
 public class HiddenAppsActivity extends Activity {
+	private static final int OPTION_UNHIDE = 0;
+	private static final int OPTION_START = 1;
+	private static final int OPTION_INFO = 2;
+
 	private final Handler handler = new Handler(Looper.getMainLooper());
 	private final ExecutorService executor =
 			Executors.newSingleThreadExecutor();
@@ -79,25 +82,8 @@ public class HiddenAppsActivity extends Activity {
 		initListView();
 
 		Window window = getWindow();
-		listView.setOnScrollListener(new AbsListView.OnScrollListener() {
-			@Override
-			public void onScrollStateChanged(AbsListView view, int scrollState) {
-			}
-
-			@Override
-			public void onScroll(AbsListView view, int firstVisibleItem,
-					int visibleItemCount, int totalItemCount) {
-				if (visibleItemCount < 1) {
-					return;
-				}
-				int y = 0xffff;
-				if (firstVisibleItem == 0) {
-					View child = view.getChildAt(0);
-					y = child.getTop() - view.getPaddingTop();
-				}
-				toolbar.setBackgroundColor(toolbarBackground.getColorForY(y));
-			}
-		});
+		listView.setOnScrollListener(toolbarBackground.newScrollListener(
+				toolbar, null));
 		SystemBars.addPaddingFromWindowInsets(toolbar, listView);
 		SystemBars.setTransparentSystemBars(window);
 		SystemBars.setNavigationBarColor(window, toolbarBackground.backgroundColor);
@@ -167,6 +153,7 @@ public class HiddenAppsActivity extends Activity {
 
 	private void showHiddenAppOptions(HiddenAppsAdapter.HiddenApp hiddenApp) {
 		ComponentName componentName = hiddenApp.componentName;
+		int[] ids = {OPTION_UNHIDE, OPTION_START, OPTION_INFO};
 		ArrayList<String> list = new ArrayList<>();
 		list.add(getString(R.string.unhide_app));
 		list.add(getString(R.string.start_app));
@@ -179,8 +166,8 @@ public class HiddenAppsActivity extends Activity {
 						return;
 					}
 					try {
-						switch (which) {
-							case 0:
+						switch (ids[which]) {
+							case OPTION_UNHIDE:
 								PieLauncherApp.apps.hiddenAppsStorage.removeAsync(
 										this, componentName, () -> {
 											// This activity may have been
@@ -191,7 +178,7 @@ public class HiddenAppsActivity extends Activity {
 										});
 								PieLauncherApp.apps.updateIconsAsync(this);
 								break;
-							case 1:
+							case OPTION_START:
 								if (AppLauncher.HAS_LAUNCHER_APP) {
 									AppLauncher.getLauncherApps(this).startMainActivity(
 											componentName, hiddenApp.userHandle, null, null);
@@ -200,7 +187,7 @@ public class HiddenAppsActivity extends Activity {
 								AppLauncher.launchPackage(this,
 										componentName.getPackageName());
 								break;
-							case 2:
+							case OPTION_INFO:
 								if (AppLauncher.HAS_LAUNCHER_APP) {
 									AppLauncher.getLauncherApps(this).startAppDetailsActivity(
 											componentName, hiddenApp.userHandle, null, null);

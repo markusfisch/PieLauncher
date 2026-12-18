@@ -69,15 +69,7 @@ public class Ripple {
 		};
 	}
 
-	public void set(Point point) {
-		set(point.x, point.y);
-	}
-
-	public void set(int x, int y) {
-		set(x, y, 0L);
-	}
-
-	public void set(int x, int y, long delay) {
+	private void set(int x, int y, long delay) {
 		hotSpot.set(x, y);
 		offset = SystemClock.uptimeMillis() + delay;
 	}

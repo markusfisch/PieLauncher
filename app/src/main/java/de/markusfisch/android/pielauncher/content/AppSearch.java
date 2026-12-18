@@ -35,7 +35,7 @@ public class AppSearch {
 				: result;
 	};
 
-	public static String getSubject(
+	private static String getSubject(
 			int item,
 			AppIcon appIcon,
 			Locale defaultLocale) {
@@ -46,7 +46,7 @@ public class AppSearch {
 		return appIcon.label.toLowerCase(defaultLocale);
 	}
 
-	public static int hammingDistance(String a, String b, int l) {
+	private static int hammingDistance(String a, String b, int l) {
 		int count = 0;
 		for (int i = 0; i < l; ++i) {
 			if (a.charAt(i) != b.charAt(i)) {
@@ -56,9 +56,9 @@ public class AppSearch {
 		return count;
 	}
 
-	public static class HammingHit {
-		public final int distance;
-		public final AppIcon appIcon;
+	private static class HammingHit {
+		private final int distance;
+		private final AppIcon appIcon;
 
 		HammingHit(int distance, AppIcon appIcon) {
 			this.distance = distance;
@@ -121,7 +121,7 @@ public class AppSearch {
 		Comparator<AppIcon> appComparator = getAppComparator(
 				appSorting, now);
 		ArrayList<AppIcon> list = new ArrayList<>();
-		ArrayList<AppSearch.HammingHit> hamming = new ArrayList<>();
+		ArrayList<HammingHit> hamming = new ArrayList<>();
 
 		if (query.isEmpty()) {
 			for (AppIcon appIcon : repo.apps.values()) {
@@ -144,7 +144,7 @@ public class AppSearch {
 				if (!inProfile(appIcon.userHandle, privateUser, privateOnly)) {
 					continue;
 				}
-				String subject = AppSearch.getSubject(item, appIcon, defaultLocale);
+				String subject = getSubject(item, appIcon, defaultLocale);
 				boolean add = false;
 				switch (strategy) {
 					// HAMMING includes CONTAINS for historical reasons.
@@ -160,10 +160,10 @@ public class AppSearch {
 					list.add(appIcon);
 				} else {
 					int min = Math.min(subject.length(), query.length());
-					int distance = AppSearch.hammingDistance(
+					int distance = hammingDistance(
 							subject, query, min);
 					if (distance <= min >> 1) {
-						hamming.add(new AppSearch.HammingHit(
+						hamming.add(new HammingHit(
 								distance, appIcon));
 					}
 				}
@@ -181,7 +181,7 @@ public class AppSearch {
 						? result
 						: appComparator.compare(left.appIcon, right.appIcon);
 			});
-			for (AppSearch.HammingHit hit : hamming) {
+			for (HammingHit hit : hamming) {
 				list.add(hit.appIcon);
 			}
 		}

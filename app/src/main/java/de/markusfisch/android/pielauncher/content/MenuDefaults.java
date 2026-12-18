@@ -60,7 +60,7 @@ public class MenuDefaults {
 			AppIcon appIcon = allApps.get(launcherItemKey);
 			if (appIcon != null) {
 				defaults.add(launcherItemKey);
-				addMenuIcon(menu, appIcon);
+				menu.add(appIcon);
 			}
 		}
 
@@ -92,7 +92,7 @@ public class MenuDefaults {
 					allApps, packageName);
 			if (entry != null) {
 				defaults.add(entry.getKey());
-				addMenuIcon(menu, entry.getValue());
+				menu.add(entry.getValue());
 				++i;
 			}
 		}
@@ -112,15 +112,9 @@ public class MenuDefaults {
 				break;
 			}
 			if (!defaults.contains(entry.getKey())) {
-				addMenuIcon(menu, entry.getValue());
+				menu.add(entry.getValue());
 				++i;
 			}
-		}
-	}
-
-	private static void addMenuIcon(List<AppIcon> menu, AppIcon appIcon) {
-		if (appIcon != null) {
-			menu.add(appIcon);
 		}
 	}
 

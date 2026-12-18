@@ -31,8 +31,9 @@ public class LauncherItemKey {
 	public static LauncherItemKey unflattenFromString(
 			Context context,
 			String s) {
-		if (AppLauncher.HAS_LAUNCHER_APP) {
-			return unflattenFromStringWithUserHandle(context, s);
+		int sep = s.indexOf('#');
+		if (AppLauncher.HAS_LAUNCHER_APP && sep > -1) {
+			return unflattenFromStringWithUserHandle(context, s, sep);
 		}
 		ComponentName componentName = ComponentName.unflattenFromString(s);
 		return componentName != null
@@ -80,14 +81,8 @@ public class LauncherItemKey {
 	@TargetApi(Build.VERSION_CODES.LOLLIPOP)
 	private static LauncherItemKey unflattenFromStringWithUserHandle(
 			Context context,
-			String s) {
-		int sep = s.indexOf('#');
-		if (sep < 0) {
-			ComponentName componentName = ComponentName.unflattenFromString(s);
-			return componentName != null
-					? new LauncherItemKey(componentName, null)
-					: null;
-		}
+			String s,
+			int sep) {
 		if (sep + 1 >= s.length()) {
 			return null;
 		}

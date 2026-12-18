@@ -20,7 +20,6 @@ import org.xmlpull.v1.XmlPullParserException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -159,7 +158,7 @@ public class IconPack {
 		}
 	}
 
-	public static class PackAndDrawable implements Serializable {
+	public static class PackAndDrawable {
 		public final String packageName;
 		public final String drawableName;
 
