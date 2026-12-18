@@ -253,18 +253,18 @@ public class PreferencesActivity extends Activity {
 		initPreference(R.id.orientation,
 				R.string.orientation,
 				PreferencesActivity::getOrientationOptions,
-				() -> prefs.getOrientation(),
-				(value) -> prefs.setOrientation(value));
+				prefs::getOrientation,
+				prefs::setOrientation);
 		initPreference(R.id.darken_background,
 				R.string.darken_background,
 				PreferencesActivity::getDarkenBackgroundOptions,
-				() -> prefs.darkenBackground(),
-				(value) -> prefs.setDarkenBackground(value));
+				prefs::darkenBackground,
+				prefs::setDarkenBackground);
 		if (BackgroundBlur.canBlur(getWindow())) {
 			initPreference(R.id.blur_background,
 					R.string.blur_background,
 					PreferencesActivity::getBackgroundBlurRadiusOptions,
-					() -> prefs.getBackgroundBlurRadius(),
+					prefs::getBackgroundBlurRadius,
 					(value) -> {
 						prefs.setBackgroundBlurRadius(value);
 						BackgroundBlur.setBlurRadius(getWindow(), value);
@@ -275,21 +275,25 @@ public class PreferencesActivity extends Activity {
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 			initPreference(R.id.blur_menu,
 					R.string.blur_menu,
-					PreferencesActivity::getBlurMenuOptions,
-					() -> prefs.blurMenu(),
-					(value) -> prefs.setBlurMenu(value));
+					() -> getYesNoOptions(
+							R.string.blur_menu_yes,
+							R.string.blur_menu_no),
+					prefs::blurMenu,
+					prefs::setBlurMenu);
 		} else {
 			findViewById(R.id.blur_menu).setVisibility(View.GONE);
 		}
 		initPreference(R.id.dead_zone,
 				R.string.dead_zone,
 				PreferencesActivity::getDeadZoneOptions,
-				() -> prefs.getDeadZone(),
-				(value) -> prefs.setDeadZone(value));
+				prefs::getDeadZone,
+				prefs::setDeadZone);
 		initPreference(R.id.expand_panel_in_dead_zone,
 				R.string.expand_panel_in_dead_zone,
-				PreferencesActivity::getExpandPanelInDeadZoneOptions,
-				() -> prefs.expandPanelInDeadZone(),
+				() -> getYesNoOptions(
+						R.string.expand_panel_in_dead_zone_yes,
+						R.string.expand_panel_in_dead_zone_no),
+				prefs::expandPanelInDeadZone,
 				(value) -> {
 					if (value) {
 						prefs.setDeadZone(Preferences.DEAD_ZONE_ALL);
@@ -300,40 +304,44 @@ public class PreferencesActivity extends Activity {
 			initPreference(R.id.immersive_mode,
 					R.string.immersive_mode,
 					PreferencesActivity::getImmersiveModeOptions,
-					() -> prefs.getImmersiveMode(),
-					(value) -> prefs.setImmersiveMode(value));
+					prefs::getImmersiveMode,
+					prefs::setImmersiveMode);
 		} else {
 			findViewById(R.id.immersive_mode).setVisibility(View.GONE);
 		}
 		initPreference(R.id.animate_in_out,
 				R.string.animate_in_out,
-				PreferencesActivity::getAnimateInOutOptions,
-				() -> prefs.animateInOut(),
-				(value) -> prefs.setAnimateInOut(value));
+				() -> getYesNoOptions(
+						R.string.animate_in_out_yes,
+						R.string.animate_in_out_no),
+				prefs::animateInOut,
+				prefs::setAnimateInOut);
 		initPreference(R.id.split_pie_menu,
 				R.string.split_pie_menu,
 				PreferencesActivity::getAlternateMenuOptions,
-				() -> prefs.splitPieMenu(),
-				(value) -> prefs.setSplitPieMenu(value));
+				prefs::splitPieMenu,
+				prefs::setSplitPieMenu);
 		initPreference(R.id.circle_swaps_menus,
 				R.string.circle_swaps_menus,
 				PreferencesActivity::getAlternateMenuOptions,
-				() -> prefs.circleSwapsMenus(),
-				(value) -> prefs.setCircleSwapsMenus(value));
+				prefs::circleSwapsMenus,
+				prefs::setCircleSwapsMenus);
 		initPreference(R.id.additional_touch_menu,
 				R.string.additional_touch_menu,
 				PreferencesActivity::getAdditionalTouchMenuOptions,
-				() -> prefs.additionalTouchMenu(),
-				(value) -> prefs.setAdditionalTouchMenu(value));
+				prefs::additionalTouchMenu,
+				prefs::setAdditionalTouchMenu);
 		initPreference(R.id.home_button_opens_drawer,
 				R.string.home_button_opens_drawer,
-				PreferencesActivity::getHomeButtonOpensDrawerOptions,
-				() -> prefs.showDrawerOnHome(),
-				(value) -> prefs.setShowDrawerOnHome(value));
+				() -> getYesNoOptions(
+						R.string.home_button_opens_drawer_yes,
+						R.string.home_button_opens_drawer_no),
+				prefs::showDrawerOnHome,
+				prefs::setShowDrawerOnHome);
 		initPreference(R.id.open_list_with,
 				R.string.open_list_with,
 				PreferencesActivity::getOpenListWithOptions,
-				() -> prefs.openListWith(),
+				prefs::openListWith,
 				(value) -> {
 					prefs.setOpenListWith(value);
 					PieLauncherApp.apps.updateIconsAsync(this);
@@ -341,57 +349,67 @@ public class PreferencesActivity extends Activity {
 		initPreference(R.id.list_animation_appearance,
 				R.string.list_animation_appearance,
 				PreferencesActivity::getListAnimationAppearanceOptions,
-				() -> prefs.listAnimationAppearance(),
-				(value) -> prefs.setListAnimationAppearance(value));
+				prefs::listAnimationAppearance,
+				prefs::setListAnimationAppearance);
 		initPreference(R.id.display_keyboard,
 				R.string.display_keyboard,
-				PreferencesActivity::getDisplayKeyboardOptions,
-				() -> prefs.displayKeyboard(),
-				(value) -> prefs.setDisplayKeyboard(value));
+				() -> getYesNoOptions(
+						R.string.display_keyboard_yes,
+						R.string.display_keyboard_no),
+				prefs::displayKeyboard,
+				prefs::setDisplayKeyboard);
 		initPreference(R.id.space_action,
 				R.string.space_action,
-				PreferencesActivity::getSpaceActionOptions,
-				() -> prefs.doubleSpaceLaunch(),
-				(value) -> prefs.setDoubleSpaceLaunch(value));
+				() -> getYesNoOptions(
+						R.string.space_action_double_launch,
+						R.string.space_action_move_selection),
+				prefs::doubleSpaceLaunch,
+				prefs::setDoubleSpaceLaunch);
 		initPreference(R.id.show_app_shortcuts,
 				R.string.show_app_shortcuts,
-				PreferencesActivity::getShowAppShortcutsOptions,
-				() -> prefs.showAppShortcuts(),
-				(value) -> prefs.setShowAppShortcuts(value));
+				() -> getYesNoOptions(
+						R.string.show_app_shortcuts_yes,
+						R.string.show_app_shortcuts_no),
+				prefs::showAppShortcuts,
+				prefs::setShowAppShortcuts);
 		initPreference(R.id.auto_launch_matching,
 				R.string.auto_launch_matching,
-				PreferencesActivity::getAutoLaunchMatchingOptions,
-				() -> prefs.autoLaunchMatching(),
-				(value) -> prefs.setAutoLaunchMatching(value));
+				() -> getYesNoOptions(
+						R.string.auto_launch_matching_yes,
+						R.string.auto_launch_matching_no),
+				prefs::autoLaunchMatching,
+				prefs::setAutoLaunchMatching);
 		initPreference(R.id.remember_search_picks,
 				R.string.remember_search_picks,
-				PreferencesActivity::getRememberSearchPicksOptions,
-				() -> prefs.rememberSearchPicks(),
-				(value) -> prefs.setRememberSearchPicks(value));
+				() -> getYesNoOptions(
+						R.string.remember_search_picks_yes,
+						R.string.remember_search_picks_no),
+				prefs::rememberSearchPicks,
+				prefs::setRememberSearchPicks);
 		initPreference(R.id.search_strictness,
 				R.string.search_strictness,
 				PreferencesActivity::getSearchStrictnessOptions,
-				() -> prefs.getSearchStrictness(),
-				(value) -> prefs.setSearchStrictness(value));
+				prefs::getSearchStrictness,
+				prefs::setSearchStrictness);
 		initPreference(R.id.search_parameter,
 				R.string.search_parameter,
 				PreferencesActivity::getSearchParameterOptions,
-				() -> prefs.getSearchParameter(),
-				(value) -> prefs.setSearchParameter(value));
+				prefs::getSearchParameter,
+				prefs::setSearchParameter);
 		initPreference(R.id.app_sorting,
 				R.string.app_sorting,
 				PreferencesActivity::getAppSortingOptions,
-				() -> prefs.getAppSorting(),
-				(value) -> prefs.setAppSorting(value));
+				prefs::getAppSorting,
+				prefs::setAppSorting);
 		initPreference(R.id.show_app_names,
 				R.string.show_app_names,
 				PreferencesActivity::getShowAppNamesOptions,
-				() -> prefs.showAppNames(),
-				(value) -> prefs.setShowAppNames(value));
+				prefs::showAppNames,
+				prefs::setShowAppNames);
 		initPreference(R.id.exclude_pie,
 				R.string.exclude_pie,
 				PreferencesActivity::getExcludePieOptions,
-				() -> prefs.excludePie(),
+				prefs::excludePie,
 				(value) -> {
 					prefs.setExcludePie(value);
 					PieLauncherApp.apps.updateIconsAsync(this);
@@ -399,12 +417,12 @@ public class PreferencesActivity extends Activity {
 		initPreference(R.id.icon_press,
 				R.string.icon_press,
 				PreferencesActivity::getIconPressOptions,
-				() -> prefs.getIconPress(),
-				(value) -> prefs.setIconPress(value));
+				prefs::getIconPress,
+				prefs::setIconPress);
 		initPreference(R.id.icon_pack,
 				R.string.icon_pack,
 				this::getIconPackOptions,
-				() -> prefs.getIconPack(),
+				prefs::getIconPack,
 				(value) -> {
 					prefs.setIconPack(value);
 					PieLauncherApp.apps.updateIconsAsync(this);
@@ -414,22 +432,26 @@ public class PreferencesActivity extends Activity {
 		initPreference(R.id.haptic_feedback,
 				R.string.haptic_feedback,
 				PreferencesActivity::getHapticFeedbackOptions,
-				() -> prefs.hapticFeedback(),
-				(value) -> prefs.setHapticFeedback(value));
+				prefs::hapticFeedback,
+				prefs::setHapticFeedback);
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.HONEYCOMB) {
 			initPreference(R.id.use_light_dialogs,
 					R.string.use_light_dialogs,
-					PreferencesActivity::getUseLightDialogOptions,
-					() -> prefs.useLightDialogs(),
-					(value) -> prefs.setUseLightDialogs(value));
+					() -> getYesNoOptions(
+							R.string.use_light_dialogs_yes,
+							R.string.use_light_dialogs_no),
+					prefs::useLightDialogs,
+					prefs::setUseLightDialogs);
 		} else {
 			findViewById(R.id.use_light_dialogs).setVisibility(View.GONE);
 		}
 		initPreference(R.id.force_relaunch,
 				R.string.force_relaunch,
-				PreferencesActivity::getForceRelaunchOptions,
-				() -> prefs.forceRelaunch(),
-				(value) -> prefs.setForceRelaunch(value));
+				() -> getYesNoOptions(
+						R.string.force_relaunch_yes,
+						R.string.force_relaunch_no),
+				prefs::forceRelaunch,
+				prefs::setForceRelaunch);
 	}
 
 	private <T, G> void initPreference(
@@ -493,14 +515,14 @@ public class PreferencesActivity extends Activity {
 		CharSequence[] items = new CharSequence[options.size()];
 		int i = 0;
 		for (G value : options.values()) {
-			items[i++] = getName(value);
+			items[i++] = getName(this, value);
 		}
 		return items;
 	}
 
-	private <T> String getName(T value) {
+	private static <T> String getName(Context context, T value) {
 		if (value instanceof Integer) {
-			return getString((int) value);
+			return context.getString((Integer) value);
 		} else if (value instanceof String) {
 			return (String) value;
 		} else {
@@ -519,12 +541,8 @@ public class PreferencesActivity extends Activity {
 			Context context,
 			int labelId,
 			T value) {
-		String valueString;
-		if (value instanceof Integer) {
-			valueString = context.getString((Integer) value);
-		} else if (value instanceof String) {
-			valueString = (String) value;
-		} else {
+		String valueString = getName(context, value);
+		if (valueString == null) {
 			return null;
 		}
 		// Escape because values may come from other apps, like the
@@ -612,10 +630,10 @@ public class PreferencesActivity extends Activity {
 		return map;
 	}
 
-	private static Map<Boolean, Integer> getExpandPanelInDeadZoneOptions() {
+	private static Map<Boolean, Integer> getYesNoOptions(int yesId, int noId) {
 		Map<Boolean, Integer> map = new LinkedHashMap<>();
-		map.put(Boolean.TRUE, R.string.expand_panel_in_dead_zone_yes);
-		map.put(Boolean.FALSE, R.string.expand_panel_in_dead_zone_no);
+		map.put(Boolean.TRUE, yesId);
+		map.put(Boolean.FALSE, noId);
 		return map;
 	}
 
@@ -629,13 +647,6 @@ public class PreferencesActivity extends Activity {
 				R.string.immersive_mode_navigation_bar);
 		map.put(Preferences.IMMERSIVE_MODE_FULL,
 				R.string.immersive_mode_full);
-		return map;
-	}
-
-	private static Map<Boolean, Integer> getAnimateInOutOptions() {
-		Map<Boolean, Integer> map = new LinkedHashMap<>();
-		map.put(Boolean.TRUE, R.string.animate_in_out_yes);
-		map.put(Boolean.FALSE, R.string.animate_in_out_no);
 		return map;
 	}
 
@@ -656,13 +667,6 @@ public class PreferencesActivity extends Activity {
 				R.string.alternate_menu_all_apps);
 		map.put(Preferences.ALTERNATE_MENU_LAST_USED,
 				R.string.alternate_menu_last_used);
-		return map;
-	}
-
-	private static Map<Boolean, Integer> getHomeButtonOpensDrawerOptions() {
-		Map<Boolean, Integer> map = new LinkedHashMap<>();
-		map.put(Boolean.TRUE, R.string.home_button_opens_drawer_yes);
-		map.put(Boolean.FALSE, R.string.home_button_opens_drawer_no);
 		return map;
 	}
 
@@ -691,48 +695,6 @@ public class PreferencesActivity extends Activity {
 				R.string.list_animation_appearance_slide);
 		map.put(Preferences.LIST_APPEARANCE_ANIMATION_FADE,
 				R.string.list_animation_appearance_fade);
-		return map;
-	}
-
-	private static Map<Boolean, Integer> getDisplayKeyboardOptions() {
-		Map<Boolean, Integer> map = new LinkedHashMap<>();
-		map.put(Boolean.TRUE, R.string.display_keyboard_yes);
-		map.put(Boolean.FALSE, R.string.display_keyboard_no);
-		return map;
-	}
-
-	private static Map<Boolean, Integer> getBlurMenuOptions() {
-		Map<Boolean, Integer> map = new LinkedHashMap<>();
-		map.put(Boolean.TRUE, R.string.blur_menu_yes);
-		map.put(Boolean.FALSE, R.string.blur_menu_no);
-		return map;
-	}
-
-	private static Map<Boolean, Integer> getSpaceActionOptions() {
-		Map<Boolean, Integer> map = new LinkedHashMap<>();
-		map.put(Boolean.TRUE, R.string.space_action_double_launch);
-		map.put(Boolean.FALSE, R.string.space_action_move_selection);
-		return map;
-	}
-
-	private static Map<Boolean, Integer> getShowAppShortcutsOptions() {
-		Map<Boolean, Integer> map = new LinkedHashMap<>();
-		map.put(Boolean.TRUE, R.string.show_app_shortcuts_yes);
-		map.put(Boolean.FALSE, R.string.show_app_shortcuts_no);
-		return map;
-	}
-
-	private static Map<Boolean, Integer> getAutoLaunchMatchingOptions() {
-		Map<Boolean, Integer> map = new LinkedHashMap<>();
-		map.put(Boolean.TRUE, R.string.auto_launch_matching_yes);
-		map.put(Boolean.FALSE, R.string.auto_launch_matching_no);
-		return map;
-	}
-
-	private static Map<Boolean, Integer> getRememberSearchPicksOptions() {
-		Map<Boolean, Integer> map = new LinkedHashMap<>();
-		map.put(Boolean.TRUE, R.string.remember_search_picks_yes);
-		map.put(Boolean.FALSE, R.string.remember_search_picks_no);
 		return map;
 	}
 
@@ -807,20 +769,6 @@ public class PreferencesActivity extends Activity {
 				R.string.haptic_feedback_disable_launch);
 		map.put(Preferences.HAPTIC_FEEDBACK_DISABLE_ALL,
 				R.string.haptic_feedback_disable_all);
-		return map;
-	}
-
-	private static Map<Boolean, Integer> getUseLightDialogOptions() {
-		Map<Boolean, Integer> map = new LinkedHashMap<>();
-		map.put(Boolean.TRUE, R.string.use_light_dialogs_yes);
-		map.put(Boolean.FALSE, R.string.use_light_dialogs_no);
-		return map;
-	}
-
-	private static Map<Boolean, Integer> getForceRelaunchOptions() {
-		Map<Boolean, Integer> map = new LinkedHashMap<>();
-		map.put(Boolean.TRUE, R.string.force_relaunch_yes);
-		map.put(Boolean.FALSE, R.string.force_relaunch_no);
 		return map;
 	}
 

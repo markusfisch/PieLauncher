@@ -4,15 +4,11 @@ import android.content.Context;
 import android.widget.Toast;
 
 public class Toaster {
-	public static <T> void toast(Context context, T message) {
-		String m;
-		if (message instanceof Integer) {
-			m = context.getString((Integer) message);
-		} else if (message instanceof String) {
-			m = (String) message;
-		} else {
-			return;
-		}
-		Toast.makeText(context, m, Toast.LENGTH_SHORT).show();
+	public static void toast(Context context, int messageId) {
+		toast(context, context.getString(messageId));
+	}
+
+	public static void toast(Context context, String message) {
+		Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
 	}
 }
