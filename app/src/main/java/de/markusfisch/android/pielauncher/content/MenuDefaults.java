@@ -44,7 +44,7 @@ public class MenuDefaults {
 		for (Intent intent : intents) {
 			LauncherItemKey defaultItemKey = resolveDefaultAppForIntent(
 					pm, intent, userHandle);
-			if (defaultItemKey == null || defaults.contains(defaultItemKey)) {
+			if (defaultItemKey == null) {
 				continue;
 			}
 			// Get launch intent because the class name from above
@@ -57,6 +57,10 @@ public class MenuDefaults {
 			}
 			LauncherItemKey launcherItemKey = new LauncherItemKey(
 					launchIntent.getComponent(), userHandle);
+			// Different handlers of one package share its launch intent.
+			if (defaults.contains(launcherItemKey)) {
+				continue;
+			}
 			AppIcon appIcon = allApps.get(launcherItemKey);
 			if (appIcon != null) {
 				defaults.add(launcherItemKey);
