@@ -570,6 +570,9 @@ public class AppPieView extends View {
 	}
 
 	public void endEditMode() {
+		if (mode != MODE_EDIT) {
+			return;
+		}
 		storeMenu();
 		backup.clear();
 		clearSession();

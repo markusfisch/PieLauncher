@@ -169,9 +169,7 @@ public class Preferences {
 		animateInOut = preferences.getBoolean(ANIMATE_IN_OUT, animateInOut);
 		openListWith = preferences.getInt(OPEN_LIST_WITH, openListWith);
 		listAnimationAppearance = preferences.getInt(LIST_ANIMATION_APPEARANCE,
-				highRefreshRate
-						? LIST_APPEARANCE_ANIMATION_SLIDE
-						: LIST_APPEARANCE_ANIMATION_FADE);
+				getDefaultListAnimationAppearance(highRefreshRate));
 		displayKeyboard = preferences.getBoolean(DISPLAY_KEYBOARD,
 				displayKeyboard);
 		doubleSpaceLaunch = preferences.getBoolean(DOUBLE_SPACE_LAUNCH,
@@ -523,62 +521,40 @@ public class Preferences {
 			setBlurMenu(highRefreshRate);
 		}
 		if (!preferences.contains(LIST_ANIMATION_APPEARANCE)) {
-			setListAnimationAppearance(highRefreshRate
-					? LIST_APPEARANCE_ANIMATION_SLIDE
-					: LIST_APPEARANCE_ANIMATION_FADE);
+			setListAnimationAppearance(
+					getDefaultListAnimationAppearance(highRefreshRate));
 		}
 	}
 
+	private static int getDefaultListAnimationAppearance(
+			boolean highRefreshRate) {
+		return highRefreshRate
+				? LIST_APPEARANCE_ANIMATION_SLIDE
+				: LIST_APPEARANCE_ANIMATION_FADE;
+	}
+
 	private void migrateSettings() {
-		// Migrate old boolean split pie setting.
-		String splitPieEnabled = "split_pie_enabled";
-		if (preferences.getBoolean(splitPieEnabled, false)) {
-			put(splitPieEnabled, false).apply();
-			setSplitPieMenu(ALTERNATE_MENU_SECONDARY);
-		}
+		migrateFlag("split_pie_enabled",
+				() -> setSplitPieMenu(ALTERNATE_MENU_SECONDARY));
+		migrateFlag("immersive_mode",
+				() -> setImmersiveMode(IMMERSIVE_MODE_FULL));
+		migrateFlag("blur_background",
+				() -> setBackgroundBlurRadius(20));
+		migrateFlag("darken_background",
+				() -> setDarkenBackground(DARKEN_BACKGROUND_HEAVY));
+		migrateFlag("use_drawer_icon",
+				() -> setOpenListWith(OPEN_LIST_WITH_ICON));
+		migrateFlag("circle_swaps_menus",
+				() -> setCircleSwapsMenus(ALTERNATE_MENU_SECONDARY));
+		migrateFlag("exclude_pie",
+				() -> setExcludePie(EXCLUDE_PIE_PRIMARY));
+	}
 
-		// Migrate old immersive mode setting.
-		String oldImmersiveModeName = "immersive_mode";
-		if (preferences.getBoolean(oldImmersiveModeName, false)) {
-			put(oldImmersiveModeName, false).apply();
-			immersiveMode = IMMERSIVE_MODE_FULL;
-			setImmersiveMode(immersiveMode);
-		}
-
-		// Migrate old blur background setting.
-		String oldBlurBackground = "blur_background";
-		if (preferences.getBoolean(oldBlurBackground, false)) {
-			put(oldBlurBackground, false).apply();
-			backgroundBlurRadius = 20;
-			setBackgroundBlurRadius(backgroundBlurRadius);
-		}
-
-		// Migrate old darken background setting.
-		String oldDarkenBackground = "darken_background";
-		if (preferences.getBoolean(oldDarkenBackground, false)) {
-			put(oldDarkenBackground, false).apply();
-			setDarkenBackground(DARKEN_BACKGROUND_HEAVY);
-		}
-
-		// Migrate old use drawer icon setting.
-		String useDrawerIcon = "use_drawer_icon";
-		if (preferences.getBoolean(useDrawerIcon, false)) {
-			put(useDrawerIcon, false).apply();
-			setOpenListWith(OPEN_LIST_WITH_ICON);
-		}
-
-		// Migrate old circle swaps setting.
-		String circleSwapsMenus = "circle_swaps_menus";
-		if (preferences.getBoolean(circleSwapsMenus, false)) {
-			put(circleSwapsMenus, false).apply();
-			setCircleSwapsMenus(ALTERNATE_MENU_SECONDARY);
-		}
-
-		// Migrate old boolean exclude pie setting.
-		String excludePie = "exclude_pie";
-		if (preferences.getBoolean(excludePie, false)) {
-			put(excludePie, false).apply();
-			setExcludePie(EXCLUDE_PIE_PRIMARY);
+	// Migrates an old boolean setting that was replaced by another one.
+	private void migrateFlag(String oldKey, Runnable migrate) {
+		if (preferences.getBoolean(oldKey, false)) {
+			put(oldKey, false).apply();
+			migrate.run();
 		}
 	}
 

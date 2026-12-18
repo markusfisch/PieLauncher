@@ -58,13 +58,10 @@ public class HomeActivity extends Activity {
 
 		@Override
 		public void onProfilesChanged() {
-			Editable editable = searchInput.getText();
-			updateAfterTextChange = false;
-			if (editable.toString().trim().startsWith(
+			if (searchInput.getText().toString().trim().startsWith(
 					AppSearch.PRIVATE_SPACE_PREFIX)) {
-				editable.clear();
+				clearSearchSilently();
 			}
-			updateAfterTextChange = true;
 			pieView.onProfilesChanged();
 		}
 
@@ -286,9 +283,7 @@ public class HomeActivity extends Activity {
 	@Override
 	protected void onDestroy() {
 		unregisterBackCallback();
-		if (pieView.inEditMode()) {
-			pieView.endEditMode();
-		}
+		pieView.endEditMode();
 		// A new instance may already have registered its listener because
 		// a finishing activity is destroyed after its successor is created.
 		if (PieLauncherApp.apps.getUpdateListener() == updateListener) {
@@ -314,7 +309,7 @@ public class HomeActivity extends Activity {
 			@Override
 			public void onScrollList(int y, boolean isScrolling) {
 				if (isScrolling && y != 0) {
-					hideKeyboadAndPrefsButton();
+					hideKeyboardAndPrefsButton();
 				}
 				searchInput.setBackgroundColor(
 						toolbarBackground.getColorForY(y));
@@ -322,7 +317,7 @@ public class HomeActivity extends Activity {
 
 			@Override
 			public void onDragDown(float alpha) {
-				hideKeyboadAndPrefsButton();
+				hideKeyboardAndPrefsButton();
 				searchInput.setBackgroundColor(0);
 				setAlpha(searchInput, alpha);
 			}
@@ -457,14 +452,17 @@ public class HomeActivity extends Activity {
 			kb.showFor(searchInput);
 		}
 
-		// Clear search input.
-		Editable editable = searchInput.getText();
-		updateAfterTextChange = false;
-		editable.clear();
-		updateAfterTextChange = true;
+		clearSearchSilently();
 
 		updateAppList(true);
 		pieView.showList();
+	}
+
+	// Clear the search input without filtering the list.
+	private void clearSearchSilently() {
+		updateAfterTextChange = false;
+		searchInput.getText().clear();
+		updateAfterTextChange = true;
 	}
 
 	private void setAlpha(View view, float alpha) {
@@ -476,7 +474,7 @@ public class HomeActivity extends Activity {
 	private void hideAllApps() {
 		if (isSearchVisible()) {
 			searchInput.setVisibility(View.GONE);
-			hideKeyboadAndPrefsButton();
+			hideKeyboardAndPrefsButton();
 		}
 		// Ensure the pie menu is initially hidden because on some devices
 		// there's not always a matching ACTION_UP/_CANCEL event for every
@@ -486,13 +484,11 @@ public class HomeActivity extends Activity {
 
 	private void resetHomeState() {
 		showAllAppsOnResume = false;
-		if (pieView.inEditMode()) {
-			pieView.endEditMode();
-		}
+		pieView.endEditMode();
 		hideAllApps();
 	}
 
-	private void hideKeyboadAndPrefsButton() {
+	private void hideKeyboardAndPrefsButton() {
 		kb.hideFrom(searchInput);
 		hidePrefsButton();
 	}
