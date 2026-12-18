@@ -27,7 +27,8 @@ public class AppSearch {
 		int result = left.label.toLowerCase(defaultLocale).compareTo(
 				right.label.toLowerCase(defaultLocale));
 		return result == 0 && left.userHandle != null && right.userHandle != null
-				? left.userHandle.hashCode() - right.userHandle.hashCode()
+				? Integer.compare(left.userHandle.hashCode(),
+						right.userHandle.hashCode())
 				: result;
 	};
 

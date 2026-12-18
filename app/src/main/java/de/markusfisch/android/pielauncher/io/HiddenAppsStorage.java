@@ -36,12 +36,18 @@ public class HiddenAppsStorage {
 	// on the UI thread when done.
 	public void removeAsync(
 			Context context,
-			String packageName,
+			ComponentName componentName,
 			Runnable onDone) {
 		Context appContext = context.getApplicationContext();
 		PieLauncherApp.getDatabase(appContext).execute(() -> {
 			try {
-				removeAndStore(appContext, packageName);
+				// Make sure store() doesn't overwrite what hasn't been
+				// restored yet.
+				restore(appContext);
+				synchronized (this) {
+					componentNames.remove(componentName);
+				}
+				store(appContext);
 			} finally {
 				new Handler(Looper.getMainLooper()).post(onDone);
 			}

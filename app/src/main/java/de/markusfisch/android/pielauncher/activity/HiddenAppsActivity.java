@@ -34,6 +34,7 @@ import de.markusfisch.android.pielauncher.R;
 import de.markusfisch.android.pielauncher.adapter.HiddenAppsAdapter;
 import de.markusfisch.android.pielauncher.app.PieLauncherApp;
 import de.markusfisch.android.pielauncher.content.AppLauncher;
+import de.markusfisch.android.pielauncher.content.Apps;
 import de.markusfisch.android.pielauncher.graphics.BackgroundBlur;
 import de.markusfisch.android.pielauncher.graphics.ToolbarBackground;
 import de.markusfisch.android.pielauncher.view.SystemBars;
@@ -91,7 +92,7 @@ public class HiddenAppsActivity extends Activity {
 				}
 				int y = 0xffff;
 				if (firstVisibleItem == 0) {
-					View child = view.getChildAt(firstVisibleItem);
+					View child = view.getChildAt(0);
 					y = child.getTop() - view.getPaddingTop();
 				}
 				toolbar.setBackgroundColor(toolbarBackground.getColorForY(y));
@@ -181,7 +182,7 @@ public class HiddenAppsActivity extends Activity {
 						switch (which) {
 							case 0:
 								PieLauncherApp.apps.hiddenAppsStorage.removeAsync(
-										this, componentName.getPackageName(), () -> {
+										this, componentName, () -> {
 											// This activity may have been
 											// destroyed in the meantime.
 											if (!executor.isShutdown()) {
@@ -243,7 +244,7 @@ public class HiddenAppsActivity extends Activity {
 						continue;
 					}
 					Pair<String, Drawable> nameAndIcon = getAppNameAndIcon(
-							this, componentName.getPackageName(), profile);
+							this, componentName, profile);
 					if (nameAndIcon != null) {
 						hiddenApps.add(new HiddenAppsAdapter.HiddenApp(
 								componentName,
@@ -283,19 +284,28 @@ public class HiddenAppsActivity extends Activity {
 		}
 	}
 
+	// Falls back to the first launcher activity of the package because
+	// the hidden component may have been replaced by an alias.
 	private static Pair<String, Drawable> getAppNameAndIcon(
 			Context context,
-			String packageName,
+			ComponentName componentName,
 			UserHandle userHandle) {
+		String packageName = componentName.getPackageName();
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-			LauncherApps la = (LauncherApps) context.getSystemService(
-					Context.LAUNCHER_APPS_SERVICE);
+			LauncherApps la = AppLauncher.getLauncherApps(context);
 			try {
+				LauncherActivityInfo match = null;
 				for (LauncherActivityInfo info :
 						AppLauncher.getActivityList(la, packageName, userHandle)) {
+					if (match == null ||
+							componentName.equals(info.getComponentName())) {
+						match = info;
+					}
+				}
+				if (match != null) {
 					return new Pair<>(
-							info.getLabel().toString(),
-							info.getBadgedIcon(0));
+							match.getLabel().toString(),
+							match.getBadgedIcon(0));
 				}
 			} catch (Exception e) {
 				// The profile or package may have become unavailable.
@@ -305,11 +315,17 @@ public class HiddenAppsActivity extends Activity {
 			Intent intent = new Intent(Intent.ACTION_MAIN, null);
 			intent.addCategory(Intent.CATEGORY_LAUNCHER);
 			intent.setPackage(packageName);
-			List<ResolveInfo> activities = pm.queryIntentActivities(intent, 0);
-			for (ResolveInfo info : activities) {
+			ResolveInfo match = null;
+			for (ResolveInfo info : pm.queryIntentActivities(intent, 0)) {
+				if (match == null || componentName.equals(
+						Apps.getComponentName(info.activityInfo))) {
+					match = info;
+				}
+			}
+			if (match != null) {
 				return new Pair<>(
-						info.loadLabel(pm).toString(),
-						info.loadIcon(pm));
+						match.loadLabel(pm).toString(),
+						match.loadIcon(pm));
 			}
 		}
 		return null;
