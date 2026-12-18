@@ -17,6 +17,9 @@ import java.util.Map;
 import de.markusfisch.android.pielauncher.content.Apps.AppIcon;
 
 public class MenuDefaults {
+	// Required to resolve the default calendar app but never shown.
+	private static final String DUMMY_EVENT_TITLE = "dummy";
+
 	public static void createInitialMenu(
 			List<AppIcon> menu,
 			Map<LauncherItemKey, AppIcon> allApps,
@@ -140,12 +143,12 @@ public class MenuDefaults {
 				.setType("vnd.android.cursor.item/event");
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
 			return intent
-					.putExtra("title", "dummy")
+					.putExtra("title", DUMMY_EVENT_TITLE)
 					.putExtra("beginTime", 0)
 					.putExtra("endTime", 0);
 		} else {
 			return intent
-					.putExtra(CalendarContract.Events.TITLE, "dummy")
+					.putExtra(CalendarContract.Events.TITLE, DUMMY_EVENT_TITLE)
 					.putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, 0)
 					.putExtra(CalendarContract.EXTRA_EVENT_END_TIME, 0);
 		}

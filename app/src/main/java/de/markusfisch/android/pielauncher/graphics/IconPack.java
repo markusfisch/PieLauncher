@@ -35,6 +35,9 @@ import de.markusfisch.android.pielauncher.app.PieLauncherApp;
 import de.markusfisch.android.pielauncher.io.IconMappingsStorage;
 
 public class IconPack {
+	private static final String COMPONENT_INFO_PREFIX = "ComponentInfo{";
+	private static final String COMPONENT_INFO_SUFFIX = "}";
+
 	public static class Pack {
 		public final String packageName;
 		public final String name;
@@ -351,8 +354,10 @@ public class IconPack {
 		if (s == null) {
 			return null;
 		}
-		if (s.startsWith("ComponentInfo{") && s.endsWith("}")) {
-			s = s.substring(14, s.length() - 1);
+		if (s.startsWith(COMPONENT_INFO_PREFIX) &&
+				s.endsWith(COMPONENT_INFO_SUFFIX)) {
+			s = s.substring(COMPONENT_INFO_PREFIX.length(),
+					s.length() - COMPONENT_INFO_SUFFIX.length());
 		}
 		return ComponentName.unflattenFromString(s);
 	}

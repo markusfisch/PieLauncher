@@ -71,8 +71,6 @@ public class Database {
 	private static final String META_KEY = "meta_key";
 	private static final String META_VALUE = "meta_value";
 	private static final String FILES_MIGRATED = "files_migrated";
-	private static final String PRIMARY_MENU_FILE = "menu";
-	private static final String SECONDARY_MENU_FILE = "menu_alt";
 	private static final String HIDDEN_APPS_FILE = "hidden";
 	private static final String MAPPINGS_FILE = "mappings";
 	private static final String MAPPINGS_PREFIX = MAPPINGS_FILE + "-";
@@ -456,8 +454,9 @@ public class Database {
 		}
 		db.beginTransaction();
 		try {
-			migrateMenu(db, PRIMARY_MENU_FILE);
-			migrateMenu(db, SECONDARY_MENU_FILE);
+			// Menus were stored in files named like the menus.
+			migrateMenu(db, Apps.MENU_PRIMARY);
+			migrateMenu(db, Apps.MENU_SECONDARY);
 			migrateHiddenApps(db);
 			migrateIconMappings(db);
 			ContentValues values = new ContentValues();

@@ -109,6 +109,9 @@ public class Apps {
 	public static final String ACTION_CONFIRM_PIN_SHORTCUT =
 			"android.content.pm.action.CONFIRM_PIN_SHORTCUT";
 
+	// Used as class name and label of the synthetic drawer icon.
+	private static final String DRAWER = "Drawer";
+
 	public final MenuItems menuPrimary = new MenuItems();
 	public final MenuItems menuSecondary = new MenuItems();
 	public final HiddenAppsStorage hiddenAppsStorage = new HiddenAppsStorage();
@@ -1051,18 +1054,18 @@ public class Apps {
 		String appPackageName = context.getPackageName();
 		drawerPackageName = appPackageName + ".drawer";
 		ComponentName componentName = new ComponentName(
-				drawerPackageName, "Drawer");
+				drawerPackageName, DRAWER);
 		Drawable icon = getIconPackIcon(componentName);
 		if (icon != null) {
 			try {
-				return addApp(allApps, componentName, "Drawer", icon, null);
+				return addApp(allApps, componentName, DRAWER, icon, null);
 			} catch (RuntimeException e) {
 				// Fall through to use the default drawer icon.
 			}
 		}
 		return addApp(allApps,
 				componentName,
-				"Drawer",
+				DRAWER,
 				Converter.getDrawable(context.getResources(),
 						R.drawable.ic_drawer),
 				null);

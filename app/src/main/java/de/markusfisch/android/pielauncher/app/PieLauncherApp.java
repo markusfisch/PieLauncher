@@ -15,6 +15,7 @@ import de.markusfisch.android.pielauncher.BuildConfig;
 import de.markusfisch.android.pielauncher.content.Apps;
 import de.markusfisch.android.pielauncher.content.Database;
 import de.markusfisch.android.pielauncher.graphics.IconPack;
+import de.markusfisch.android.pielauncher.os.PackageUri;
 import de.markusfisch.android.pielauncher.preference.Preferences;
 import de.markusfisch.android.pielauncher.receiver.ConfigurationChangedReceiver;
 import de.markusfisch.android.pielauncher.receiver.ManagedProfileEventReceiver;
@@ -82,7 +83,7 @@ public class PieLauncherApp extends Application {
 		filter.addAction(Intent.ACTION_PACKAGE_ADDED);
 		filter.addAction(Intent.ACTION_PACKAGE_REMOVED);
 		filter.addAction(Intent.ACTION_PACKAGE_CHANGED);
-		filter.addDataScheme("package");
+		filter.addDataScheme(PackageUri.SCHEME);
 		registerReceiver(packageEventReceiver, filter);
 	}
 

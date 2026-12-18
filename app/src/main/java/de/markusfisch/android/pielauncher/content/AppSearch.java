@@ -17,6 +17,9 @@ import de.markusfisch.android.pielauncher.content.Apps.AppIcon;
 import de.markusfisch.android.pielauncher.preference.Preferences;
 
 public class AppSearch {
+	// A query starting with this searches the private space only.
+	public static final String PRIVATE_SPACE_PREFIX = ".";
+
 	public static final Comparator<AppIcon> appLabelComparator = (left, right) -> {
 		// Fast enough to do it for every comparison.
 		// Otherwise, if defaultLocale was a permanent field outside
@@ -94,8 +97,8 @@ public class AppSearch {
 				? SearchPick.getKey(query)
 				: "";
 		query = query == null ? "" : query.trim();
-		if (privateUser != null && query.startsWith(".")) {
-			query = query.substring(1);
+		if (privateUser != null && query.startsWith(PRIVATE_SPACE_PREFIX)) {
+			query = query.substring(PRIVATE_SPACE_PREFIX.length());
 			if (AppLauncher.isPrivateProfileLocked(context, privateUser)) {
 				if (AppLauncher.unlockPrivateProfile(context, () -> {
 					Apps.UpdateListener listener = repo.getUpdateListener();

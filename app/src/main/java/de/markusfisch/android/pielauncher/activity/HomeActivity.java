@@ -23,6 +23,7 @@ import android.window.OnBackInvokedDispatcher;
 
 import de.markusfisch.android.pielauncher.R;
 import de.markusfisch.android.pielauncher.app.PieLauncherApp;
+import de.markusfisch.android.pielauncher.content.AppSearch;
 import de.markusfisch.android.pielauncher.content.Apps;
 import de.markusfisch.android.pielauncher.graphics.ToolbarBackground;
 import de.markusfisch.android.pielauncher.preference.Preferences;
@@ -32,6 +33,10 @@ import de.markusfisch.android.pielauncher.widget.AppPieView;
 import de.markusfisch.android.pielauncher.widget.Dialog;
 
 public class HomeActivity extends Activity {
+	private static final String DOUBLE_SPACE = "  ";
+	// Some keyboards auto-replace two spaces with this.
+	private static final String PERIOD_SPACE = ". ";
+
 	private Preferences prefs;
 	private SoftKeyboard kb;
 	private GestureDetector gestureDetector;
@@ -55,7 +60,8 @@ public class HomeActivity extends Activity {
 		public void onProfilesChanged() {
 			Editable editable = searchInput.getText();
 			updateAfterTextChange = false;
-			if (editable.toString().trim().startsWith(".")) {
+			if (editable.toString().trim().startsWith(
+					AppSearch.PRIVATE_SPACE_PREFIX)) {
 				editable.clear();
 			}
 			updateAfterTextChange = true;
@@ -361,7 +367,7 @@ public class HomeActivity extends Activity {
 					showEditor();
 					return;
 				}
-				// Replace ". " before updateAppList().
+				// Replace PERIOD_SPACE before updateAppList().
 				if (endsWithDoubleSpace(e)) {
 					pieView.launchSelectedAppFromList();
 				}
@@ -395,16 +401,17 @@ public class HomeActivity extends Activity {
 	private boolean endsWithDoubleSpace(Editable e) {
 		boolean doubleSpaceLaunch = prefs.doubleSpaceLaunch();
 		String s = e.toString();
-		if ((doubleSpaceLaunch && s.endsWith("  ")) ||
-				// Some keyboards auto-replace two spaces with ". ",
-				// which means a new, different search result.
-				s.endsWith(". ")) {
+		String suffix = doubleSpaceLaunch && s.endsWith(DOUBLE_SPACE)
+				? DOUBLE_SPACE
+				// PERIOD_SPACE means a new, different search result.
+				: s.endsWith(PERIOD_SPACE) ? PERIOD_SPACE : null;
+		if (suffix != null) {
 			updateAfterTextChange = false;
 			e.clear();
-			e.append(s.substring(0, s.length() - 2));
+			e.append(s.substring(0, s.length() - suffix.length()));
 			if (!doubleSpaceLaunch) {
 				// Restore the two spaces for moving the selection.
-				e.append("  ");
+				e.append(DOUBLE_SPACE);
 			}
 			updateAfterTextChange = true;
 			return doubleSpaceLaunch;

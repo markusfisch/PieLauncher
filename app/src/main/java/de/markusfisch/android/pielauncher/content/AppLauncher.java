@@ -9,7 +9,6 @@ import android.content.pm.LauncherActivityInfo;
 import android.content.pm.LauncherApps;
 import android.content.pm.LauncherUserInfo;
 import android.content.pm.PackageManager;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Process;
 import android.os.UserHandle;
@@ -23,6 +22,7 @@ import java.util.Map;
 
 import de.markusfisch.android.pielauncher.R;
 import de.markusfisch.android.pielauncher.content.Apps.AppIcon;
+import de.markusfisch.android.pielauncher.os.PackageUri;
 import de.markusfisch.android.pielauncher.widget.Toaster;
 
 public class AppLauncher {
@@ -103,7 +103,7 @@ public class AppLauncher {
 		Intent intent = new Intent(
 				Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
 		intent.addCategory(Intent.CATEGORY_DEFAULT);
-		intent.setData(Uri.parse("package:" + packageName));
+		intent.setData(PackageUri.forPackage(packageName));
 		try {
 			context.startActivity(intent);
 		} catch (Exception e) {
