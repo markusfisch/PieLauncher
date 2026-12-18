@@ -81,6 +81,10 @@ public class AppPieView extends View {
 	private static final int MODE_LIST = 1;
 	private static final int MODE_EDIT = 2;
 	private static final int MAX_VISIBLE_APP_SHORTCUTS = 4;
+	private static final int ICON_OPTION_ADD = 0;
+	private static final int ICON_OPTION_INFO = 1;
+	private static final int ICON_OPTION_HIDE = 2;
+	private static final int ICON_OPTION_CHANGE_ICON = 3;
 
 	private final CanvasPieMenu<Apps.AppIcon> pieMenu = new CanvasPieMenu<>();
 	private final ArrayList<Apps.AppIcon> menuPrimary =
@@ -96,6 +100,8 @@ public class AppPieView extends View {
 	private final ArrayList<Apps.AppIcon> sessionPrimary = new ArrayList<>();
 	private final ArrayList<Apps.AppIcon> sessionSecondary =
 			new ArrayList<>();
+	// Geometry of the menu that is currently shown.
+	private final PieGeometry geometry = new PieGeometry();
 	private final PieGeometry sessionPrimaryGeometry = new PieGeometry();
 	private final PieGeometry sessionSecondaryGeometry = new PieGeometry();
 	private final ArrayList<Apps.AppIcon> ungrabbedIcons = new ArrayList<>();
@@ -120,11 +126,26 @@ public class AppPieView extends View {
 	private final Rect iconChangeTwistRect = new Rect();
 	private final Rect iconChangeIconScaleRect = new Rect();
 	private final Rect iconChangeRadiusRect = new Rect();
+	// Actions of the editor while an icon is grabbed.
+	private final Rect[] grabbedIconActionRects = {
+			iconStartRect,
+			iconCenterRect,
+			iconEndRect
+	};
+	private final Rect[] editorActionRects = {
+			iconStartRect,
+			iconCenterRect,
+			iconEndRect,
+			iconChangeTwistRect,
+			iconChangeIconScaleRect,
+			iconChangeRadiusRect
+	};
 	private final Rect appShortcutsRect = new Rect();
 	private final RectF appShortcutsCard = new RectF();
 	private final Path backdropClip = new Path();
 	private final RectF appShortcutsThumb = new RectF();
 	private final ArrayList<String> iconOptionLabels = new ArrayList<>();
+	private final ArrayList<Integer> iconOptionIds = new ArrayList<>();
 	private final RectF iconOptionsCard = new RectF();
 	private final RectF iconOptionsDrawnCard = new RectF();
 	private final RectF iconOptionRow = new RectF();
@@ -189,10 +210,7 @@ public class AppPieView extends View {
 	private int minRadius;
 	private int medRadius;
 	private int maxRadius;
-	private int radius;
-	private float twist;
 	private float minIconScale;
-	private float iconScale;
 	private int sessionOpenListWith;
 	private float dragDistance;
 	private float dragProgress;
@@ -520,14 +538,12 @@ public class AppPieView extends View {
 			return false;
 		}
 		boolean primary = isPrimaryMenu();
-		PieGeometry current = new PieGeometry();
-		current.set(radius, twist, iconScale);
 		PieGeometry other = new PieGeometry();
 		other.load(!primary);
 		return !menuPrimary.equals(sessionPrimary) ||
 				!menuSecondary.equals(sessionSecondary) ||
 				!(primary ? sessionPrimaryGeometry : sessionSecondaryGeometry)
-						.equals(current) ||
+						.equals(geometry) ||
 				!(primary ? sessionSecondaryGeometry : sessionPrimaryGeometry)
 						.equals(other) ||
 				prefs.openListWith() != sessionOpenListWith;
@@ -637,10 +653,8 @@ public class AppPieView extends View {
 				float t = ad > 0 ? (now - appShortcutsExpandFrom) / ad : 1f;
 				if (t < 1f) {
 					// Expand from 85% height, slightly overshooting the target.
-					float x = t - 1f;
-					float spring = 1f + x * x * (2.5f * x + 1.5f);
 					shortcutsHeight = Math.round(shortcutsHeight *
-							(.85f + .15f * spring));
+							(.85f + .15f * easeSpringOut(t)));
 					invalidate = true;
 				} else {
 					appShortcutsExpandFrom = 0;
@@ -1161,10 +1175,11 @@ public class AppPieView extends View {
 				Apps.AppIcon appIcon = iconOptionsOwner;
 				boolean picked = option > -1 &&
 						option == getIconOptionAt(touch.x, touch.y);
+				int id = picked ? iconOptionIds.get(option) : -1;
 				dismissIconOptions();
 				if (picked && appIcon != null) {
 					performHapticFeedbackIfAllowed(HAPTIC_FEEDBACK_CONFIRM);
-					performIconOption(context, appIcon, option);
+					performIconOption(context, appIcon, id);
 				}
 			}
 
@@ -1473,11 +1488,13 @@ public class AppPieView extends View {
 			return false;
 		}
 		iconOptionLabels.clear();
-		iconOptionLabels.add(context.getString(getAddToMenuLabel()));
-		iconOptionLabels.add(context.getString(R.string.show_app_info));
-		iconOptionLabels.add(context.getString(R.string.hide_app));
+		iconOptionIds.clear();
+		addIconOption(context, ICON_OPTION_ADD, getAddToMenuLabel());
+		addIconOption(context, ICON_OPTION_INFO, R.string.show_app_info);
+		addIconOption(context, ICON_OPTION_HIDE, R.string.hide_app);
 		if (PieLauncherApp.iconPack.hasPacks()) {
-			iconOptionLabels.add(context.getString(R.string.change_icon));
+			addIconOption(context, ICON_OPTION_CHANGE_ICON,
+					R.string.change_icon);
 		}
 		layoutIconOptions(icon.hitRect);
 		iconOptionsOwner = icon;
@@ -1485,6 +1502,11 @@ public class AppPieView extends View {
 		pressedIconOption = -1;
 		invalidate();
 		return true;
+	}
+
+	private void addIconOption(Context context, int id, int labelId) {
+		iconOptionIds.add(id);
+		iconOptionLabels.add(context.getString(labelId));
 	}
 
 	// Name the menu startIconEdit() is going to add the icon to.
@@ -1542,19 +1564,19 @@ public class AppPieView extends View {
 	}
 
 	private void performIconOption(Context context, Apps.AppIcon icon,
-			int option) {
-		switch (option) {
-			case 0:
+			int id) {
+		switch (id) {
+			case ICON_OPTION_ADD:
 				addIconInteractively(icon);
 				postDelayed(this::releaseIcon, 100);
 				break;
-			case 1:
+			case ICON_OPTION_INFO:
 				AppLauncher.launchAppInfo(context, icon);
 				break;
-			case 2:
+			case ICON_OPTION_HIDE:
 				PickIconActivity.askToHide(context, icon.componentName);
 				break;
-			case 3:
+			case ICON_OPTION_CHANGE_ICON:
 				returnToList();
 				changeIcon(context, icon);
 				break;
@@ -1814,19 +1836,21 @@ public class AppPieView extends View {
 		}
 		if (grabbedIcon == null &&
 				contains(iconChangeTwistRect, touch)) {
-			twist = getTwistSegment(twist + PieMenu.HALF_PI) *
-					(float) PieMenu.HALF_PI;
+			geometry.twist = getTwistSegment(geometry.twist +
+					PieMenu.HALF_PI) * (float) PieMenu.HALF_PI;
 			updateChangeTwistIcon();
 			return true;
 		} else if (grabbedIcon == null &&
 				contains(iconChangeIconScaleRect, touch)) {
-			iconScale = iconScale < 1f ? 1f : minIconScale;
+			geometry.iconScale = geometry.iconScale < 1f
+					? 1f
+					: minIconScale;
 			updateChangeIconScaleIcon();
 			return true;
 		} else if (grabbedIcon == null &&
 				contains(iconChangeRadiusRect, touch)) {
-			radius = getNextRadius(radius);
-			pieMenu.setRadius(radius);
+			geometry.radius = getNextRadius(geometry.radius);
+			pieMenu.setRadius(geometry.radius);
 			updateChangeRadiusIcon();
 			return true;
 		} else if (contains(iconStartRect, touch)) {
@@ -1837,8 +1861,7 @@ public class AppPieView extends View {
 				}
 			} else {
 				removeIconFromPie(grabbedIcon,
-						PieLauncherApp.apps.isDrawerIcon(
-								(Apps.AppIcon) grabbedIcon));
+						PieLauncherApp.apps.isDrawerIcon(grabbedIcon));
 			}
 			return true;
 		} else if (contains(iconCenterRect, touch)) {
@@ -1879,9 +1902,9 @@ public class AppPieView extends View {
 				rollback();
 				fadeOutMode();
 				if (PieLauncherApp.apps.isDrawerIcon(
-						(Apps.AppIcon) grabbedIcon)) {
+						grabbedIcon)) {
 					removeIconFromPie(grabbedIcon, true);
-				} else if (Apps.isShortcut((Apps.AppIcon) grabbedIcon)) {
+				} else if (Apps.isShortcut(grabbedIcon)) {
 					// The end target uninstalls apps; a pinned shortcut (e.g.
 					// a PWA) has nothing to uninstall, so remove it instead.
 					// Unlike launchAppInfo() this stays in-app, so we must end
@@ -1889,7 +1912,7 @@ public class AppPieView extends View {
 					// MODE_EDIT and the pie won't open until the activity is
 					// recreated (e.g. by pressing Home).
 					PieLauncherApp.apps.removePinnedShortcut(context,
-							(Apps.AppIcon) grabbedIcon);
+							grabbedIcon);
 					endEditMode();
 				} else {
 					// Persist changes before launching app info because
@@ -1897,7 +1920,7 @@ public class AppPieView extends View {
 					// trigger indexing what would reset any changes.
 					storeMenu();
 					AppLauncher.launchAppInfo(context,
-							(Apps.AppIcon) grabbedIcon);
+							grabbedIcon);
 				}
 			}
 			return true;
@@ -1995,7 +2018,7 @@ public class AppPieView extends View {
 
 	private void updateChangeTwistIcon() {
 		iconChangeTwist = Converter.getBitmapFromDrawable(getResources(),
-				getDrawableForTwist(twist));
+				getDrawableForTwist(geometry.twist));
 	}
 
 	private static int getDrawableForTwist(float twist) {
@@ -2025,7 +2048,7 @@ public class AppPieView extends View {
 
 	private void updateChangeIconScaleIcon() {
 		iconChangeIconScale = Converter.getBitmapFromDrawable(getResources(),
-				getDrawableForIconScale(iconScale));
+				getDrawableForIconScale(geometry.iconScale));
 	}
 
 	private static int getDrawableForIconScale(float scale) {
@@ -2036,7 +2059,7 @@ public class AppPieView extends View {
 
 	private void updateChangeRadiusIcon() {
 		iconChangeRadius = Converter.getBitmapFromDrawable(getResources(),
-				getDrawableForRadius(radius));
+				getDrawableForRadius(geometry.radius));
 	}
 
 	private int getNextRadius(int r) {
@@ -2084,9 +2107,8 @@ public class AppPieView extends View {
 				: R.drawable.ic_screen_lower;
 	}
 
-	private void changeIcon(Context context, PieMenu.Icon icon) {
-		Apps.AppIcon appIcon = (Apps.AppIcon) icon;
-		PickIconActivity.start(context, appIcon.componentName);
+	private void changeIcon(Context context, Apps.AppIcon icon) {
+		PickIconActivity.start(context, icon.componentName);
 	}
 
 	private void returnToList() {
@@ -2163,12 +2185,13 @@ public class AppPieView extends View {
 	}
 
 	private void setCenter(int x, int y) {
+		int radius = geometry.radius;
 		pieMenu.set(
 				clamp(x, radius, viewWidth - radius),
 				clamp(y, radius, viewHeight - radius),
 				radius,
-				twist,
-				iconScale);
+				geometry.twist,
+				geometry.iconScale);
 		lastSelectedIcon = -1;
 		launchingIcon = null;
 	}
@@ -2176,7 +2199,7 @@ public class AppPieView extends View {
 	private void editIconAt(Point point) {
 		int size = pieMenu.icons.size();
 		for (int i = 0; i < size; ++i) {
-			Apps.AppIcon icon = (Apps.AppIcon) pieMenu.icons.get(i);
+			Apps.AppIcon icon = pieMenu.icons.get(i);
 			double rad = icon.size * .5;
 			float sizeSq = Math.round(rad * rad);
 			if (distSq(point.x, point.y, icon.x, icon.y) < sizeSq) {
@@ -2189,21 +2212,16 @@ public class AppPieView extends View {
 	}
 
 	private void editActionsFeedback() {
-		if (contains(iconStartRect, touch)) {
-			setHighlightedAction(iconStartRect);
-		} else if (contains(iconCenterRect, touch)) {
-			setHighlightedAction(iconCenterRect);
-		} else if (contains(iconEndRect, touch)) {
-			setHighlightedAction(iconEndRect);
-		} else if (contains(iconChangeTwistRect, touch)) {
-			setHighlightedAction(iconChangeTwistRect);
-		} else if (contains(iconChangeIconScaleRect, touch)) {
-			setHighlightedAction(iconChangeIconScaleRect);
-		} else if (contains(iconChangeRadiusRect, touch)) {
-			setHighlightedAction(iconChangeRadiusRect);
-		} else {
-			resetHighlightedAction();
+		setHighlightedAction(getActionAt(editorActionRects, touch));
+	}
+
+	private Rect getActionAt(Rect[] rects, Point point) {
+		for (Rect rect : rects) {
+			if (contains(rect, point)) {
+				return rect;
+			}
 		}
+		return null;
 	}
 
 	private boolean drawList(Canvas canvas, float f, int shortcutsHeight) {
@@ -2627,7 +2645,7 @@ public class AppPieView extends View {
 		double step = PieMenu.TAU / (endIndex + 1);
 		double angle = PieMenu.getPositiveAngle(Math.atan2(
 				touch.y - centerY,
-				touch.x - centerX) - twist + step * .5);
+				touch.x - centerX) - geometry.twist + step * .5);
 		int insertAt = Math.min(endIndex, (int) Math.floor(angle / step));
 		if (insertAt != lastInsertAt) {
 			// Avoid (visible) rotation of the menu when the first item
@@ -2726,9 +2744,7 @@ public class AppPieView extends View {
 		}
 		canvas.restore();
 
-		float x = t - 1f;
-		float spring = 1f + x * x * (2.5f * x + 1.5f);
-		scale = .85f + .15f * spring;
+		scale = .85f + .15f * easeSpringOut(t);
 		canvas.save();
 		canvas.rotate(-angle * (1f - progress), cx, cy);
 		canvas.scale(scale, scale, cx, cy);
@@ -2738,22 +2754,20 @@ public class AppPieView extends View {
 	}
 
 	private String getTip(boolean hasIcon) {
-		if (hasIcon) {
-			if (contains(iconStartRect, touch)) {
-				setHighlightedAction(iconStartRect);
-				return removeIconTip;
-			} else if (contains(iconCenterRect, touch)) {
-				setHighlightedAction(iconCenterRect);
-				return PieLauncherApp.iconPack.hasPacks()
-						? editAppTip : hideAppTip;
-			} else if (contains(iconEndRect, touch)) {
-				setHighlightedAction(iconEndRect);
-				return removeAppTip;
-			}
-			resetHighlightedAction();
-			return dragToOrderTip;
+		if (!hasIcon) {
+			return null;
 		}
-		return null;
+		Rect action = getActionAt(grabbedIconActionRects, touch);
+		setHighlightedAction(action);
+		if (action == iconStartRect) {
+			return removeIconTip;
+		} else if (action == iconCenterRect) {
+			return PieLauncherApp.iconPack.hasPacks()
+					? editAppTip : hideAppTip;
+		} else if (action == iconEndRect) {
+			return removeAppTip;
+		}
+		return dragToOrderTip;
 	}
 
 	private void resetHighlightedAction() {
@@ -2800,22 +2814,17 @@ public class AppPieView extends View {
 		if (context != null) {
 			PieLauncherApp.apps.store(context);
 		}
-		boolean primary = isPrimaryMenu();
-		prefs.setRadius(primary, radius);
-		prefs.setTwist(primary, twist);
-		prefs.setIconScale(primary, iconScale);
+		geometry.store(isPrimaryMenu());
 	}
 
 	private void applyPiePreferences() {
 		loadPiePreferences();
-		pieMenu.setRadiusTwistIconScale(radius, twist, iconScale);
+		pieMenu.setRadiusTwistIconScale(geometry.radius, geometry.twist,
+				geometry.iconScale);
 	}
 
 	private void loadPiePreferences() {
-		boolean primary = isPrimaryMenu();
-		radius = clampRadius(prefs.getRadius(primary, maxRadius));
-		twist = prefs.getTwist(primary);
-		iconScale = prefs.getIconScale(primary);
+		geometry.load(isPrimaryMenu());
 	}
 
 	private void fadeOutMode() {
@@ -3117,5 +3126,11 @@ public class AppPieView extends View {
 
 	private static float easeSlowerOut(float x) {
 		return 1f - (1f - x) * (1f - x);
+	}
+
+	// Slightly overshoots 1 before it settles.
+	private static float easeSpringOut(float t) {
+		float x = t - 1f;
+		return 1f + x * x * (2.5f * x + 1.5f);
 	}
 }
