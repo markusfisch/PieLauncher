@@ -17,17 +17,23 @@ import de.markusfisch.android.pielauncher.R;
 
 public class HiddenAppsAdapter extends ArrayAdapter<HiddenAppsAdapter.HiddenApp> {
 	public static class HiddenApp {
+		// The hidden component, as stored.
 		public final ComponentName componentName;
+		// The component that is shown, started and described. It differs
+		// from componentName when an alias replaced the hidden component.
+		public final ComponentName launchComponentName;
 		public final String name;
 		public final Drawable icon;
 		public final UserHandle userHandle;
 
 		public HiddenApp(
 				ComponentName componentName,
+				ComponentName launchComponentName,
 				String name,
 				Drawable icon,
 				UserHandle userHandle) {
 			this.componentName = componentName;
+			this.launchComponentName = launchComponentName;
 			this.name = name;
 			this.icon = icon;
 			this.userHandle = userHandle;

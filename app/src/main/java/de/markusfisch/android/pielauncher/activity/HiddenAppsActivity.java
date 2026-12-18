@@ -11,13 +11,11 @@ import android.content.pm.LauncherActivityInfo;
 import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.UserHandle;
-import android.util.Pair;
 import android.view.View;
 import android.view.Window;
 import android.widget.ListView;
@@ -153,6 +151,7 @@ public class HiddenAppsActivity extends Activity {
 
 	private void showHiddenAppOptions(HiddenAppsAdapter.HiddenApp hiddenApp) {
 		ComponentName componentName = hiddenApp.componentName;
+		ComponentName launchComponentName = hiddenApp.launchComponentName;
 		int[] ids = {OPTION_UNHIDE, OPTION_START, OPTION_INFO};
 		ArrayList<String> list = new ArrayList<>();
 		list.add(getString(R.string.unhide_app));
@@ -181,7 +180,7 @@ public class HiddenAppsActivity extends Activity {
 							case OPTION_START:
 								if (AppLauncher.HAS_LAUNCHER_APP) {
 									AppLauncher.getLauncherApps(this).startMainActivity(
-											componentName, hiddenApp.userHandle, null, null);
+											launchComponentName, hiddenApp.userHandle, null, null);
 									break;
 								}
 								AppLauncher.launchPackage(this,
@@ -190,7 +189,7 @@ public class HiddenAppsActivity extends Activity {
 							case OPTION_INFO:
 								if (AppLauncher.HAS_LAUNCHER_APP) {
 									AppLauncher.getLauncherApps(this).startAppDetailsActivity(
-											componentName, hiddenApp.userHandle, null, null);
+											launchComponentName, hiddenApp.userHandle, null, null);
 									break;
 								}
 								AppLauncher.launchAppInfo(this,
@@ -230,13 +229,10 @@ public class HiddenAppsActivity extends Activity {
 					if (!isProfileAvailable(profile)) {
 						continue;
 					}
-					Pair<String, Drawable> nameAndIcon = getAppNameAndIcon(
+					HiddenAppsAdapter.HiddenApp hiddenApp = loadHiddenApp(
 							this, componentName, profile);
-					if (nameAndIcon != null) {
-						hiddenApps.add(new HiddenAppsAdapter.HiddenApp(
-								componentName,
-								nameAndIcon.first,
-								nameAndIcon.second, profile));
+					if (hiddenApp != null) {
+						hiddenApps.add(hiddenApp);
 					}
 				}
 			}
@@ -273,7 +269,7 @@ public class HiddenAppsActivity extends Activity {
 
 	// Falls back to the first launcher activity of the package because
 	// the hidden component may have been replaced by an alias.
-	private static Pair<String, Drawable> getAppNameAndIcon(
+	private static HiddenAppsAdapter.HiddenApp loadHiddenApp(
 			Context context,
 			ComponentName componentName,
 			UserHandle userHandle) {
@@ -290,9 +286,12 @@ public class HiddenAppsActivity extends Activity {
 					}
 				}
 				if (match != null) {
-					return new Pair<>(
+					return new HiddenAppsAdapter.HiddenApp(
+							componentName,
+							match.getComponentName(),
 							match.getLabel().toString(),
-							match.getBadgedIcon(0));
+							match.getBadgedIcon(0),
+							userHandle);
 				}
 			} catch (Exception e) {
 				// The profile or package may have become unavailable.
@@ -310,9 +309,12 @@ public class HiddenAppsActivity extends Activity {
 				}
 			}
 			if (match != null) {
-				return new Pair<>(
+				return new HiddenAppsAdapter.HiddenApp(
+						componentName,
+						Apps.getComponentName(match.activityInfo),
 						match.loadLabel(pm).toString(),
-						match.loadIcon(pm));
+						match.loadIcon(pm),
+						userHandle);
 			}
 		}
 		return null;
