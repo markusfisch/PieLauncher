@@ -32,7 +32,7 @@ import java.util.Map;
 import java.util.Objects;
 
 import de.markusfisch.android.pielauncher.app.PieLauncherApp;
-import de.markusfisch.android.pielauncher.io.IconMappingsStorage;
+import de.markusfisch.android.pielauncher.content.Database;
 
 public class IconPack {
 	private static final String COMPONENT_INFO_PREFIX = "ComponentInfo{";
@@ -216,7 +216,8 @@ public class IconPack {
 	public void restoreMappings(Context context) {
 		String packageName = getSelectedIconPackageName();
 		HashMap<ComponentName, PackAndDrawable> restored = new HashMap<>();
-		IconMappingsStorage.restore(context, packageName, restored);
+		PieLauncherApp.getDatabase(context).restoreIconMappings(packageName,
+				restored);
 		mappingSet = new MappingSet(packageName, restored);
 	}
 
@@ -333,17 +334,18 @@ public class IconPack {
 	private void changeMappingsAsync(Context context,
 			String mappingSetKey, MappingsChange change) {
 		Context appContext = context.getApplicationContext();
-		PieLauncherApp.getDatabase(appContext).execute(() -> {
+		Database database = PieLauncherApp.getDatabase(appContext);
+		database.execute(() -> {
 			MappingSet active = mappingSet;
 			boolean isActive = Objects.equals(mappingSetKey, active.packageName);
 			HashMap<ComponentName, PackAndDrawable> changed = new HashMap<>();
 			if (isActive) {
 				changed.putAll(active.mappings);
 			} else {
-				IconMappingsStorage.restore(appContext, mappingSetKey, changed);
+				database.restoreIconMappings(mappingSetKey, changed);
 			}
 			change.apply(changed);
-			IconMappingsStorage.store(appContext, mappingSetKey, changed);
+			database.storeIconMappings(mappingSetKey, changed);
 			if (isActive) {
 				mappingSet = new MappingSet(mappingSetKey, changed);
 			}

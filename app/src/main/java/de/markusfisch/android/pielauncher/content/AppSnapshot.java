@@ -4,7 +4,6 @@ import android.os.UserHandle;
 
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Map;
 import java.util.Set;
 
 // Profile availability belongs to the captured apps, not the later restore time.
@@ -32,9 +31,7 @@ public class AppSnapshot extends HashMap<LauncherItemKey, Apps.AppIcon> {
 		unavailableProfiles.addAll(source.unavailableProfiles);
 	}
 
-	static void markUnavailable(Map<LauncherItemKey, Apps.AppIcon> apps, UserHandle user) {
-		if (apps instanceof AppSnapshot) {
-			((AppSnapshot) apps).unavailableProfiles.add(user);
-		}
+	void markUnavailable(UserHandle user) {
+		unavailableProfiles.add(user);
 	}
 }

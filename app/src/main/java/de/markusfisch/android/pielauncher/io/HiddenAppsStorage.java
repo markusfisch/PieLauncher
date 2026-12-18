@@ -87,7 +87,7 @@ public class HiddenAppsStorage {
 
 	public void store(Context context) {
 		Database database = PieLauncherApp.getDatabase(context);
-		if (Looper.myLooper() == Looper.getMainLooper()) {
+		if (Database.isMainThread()) {
 			// Copy on the executor so changes queued before are included.
 			database.execute(() -> database.storeHiddenApps(
 					copyComponentNames()));

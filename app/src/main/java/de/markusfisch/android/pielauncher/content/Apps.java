@@ -38,7 +38,6 @@ import de.markusfisch.android.pielauncher.app.PieLauncherApp;
 import de.markusfisch.android.pielauncher.graphics.CanvasPieMenu;
 import de.markusfisch.android.pielauncher.graphics.Converter;
 import de.markusfisch.android.pielauncher.io.HiddenAppsStorage;
-import de.markusfisch.android.pielauncher.io.MenuStorage;
 import de.markusfisch.android.pielauncher.preference.Preferences;
 import de.markusfisch.android.pielauncher.widget.Toaster;
 
@@ -162,8 +161,9 @@ public class Apps {
 		if (!menusRestored) {
 			return;
 		}
-		MenuStorage.store(context, MENU_PRIMARY, menuPrimary);
-		MenuStorage.store(context, MENU_SECONDARY, menuSecondary);
+		Database database = PieLauncherApp.getDatabase(context);
+		database.storeMenu(MENU_PRIMARY, menuPrimary);
+		database.storeMenu(MENU_SECONDARY, menuSecondary);
 		hiddenAppsStorage.store(context);
 	}
 
@@ -210,7 +210,7 @@ public class Apps {
 		}
 		LauncherItemKey key = new LauncherItemKey(icon.componentName, icon.userHandle);
 		removedPinnedShortcuts.add(key);
-		PieLauncherApp.getDatabase(context).removePinnedShortcut(context, icon);
+		PieLauncherApp.getDatabase(context).removePinnedShortcut(icon);
 		apps.remove(key);
 		menuPrimary.remove(icon);
 		menuSecondary.remove(icon);
@@ -232,7 +232,7 @@ public class Apps {
 			try {
 				hiddenAppsStorage.removeAndStore(appContext, packageName);
 				PieLauncherApp.getDatabase(appContext).removePackage(
-						appContext, packageName, userHandle);
+						packageName, userHandle);
 			} finally {
 				// Remove the package from the UI even if the database
 				// couldn't be updated.
@@ -311,7 +311,7 @@ public class Apps {
 
 	private static boolean removeLockedProfiles(
 			Context context,
-			Map<LauncherItemKey, AppIcon> allApps,
+			AppSnapshot allApps,
 			MenuItems primary,
 			MenuItems secondary) {
 		Map<UserHandle, Boolean> lockedProfiles = new HashMap<>();
@@ -341,9 +341,7 @@ public class Apps {
 				}
 			}
 		}
-		for (UserHandle user : removed) {
-			AppSnapshot.markUnavailable(allApps, user);
-		}
+		allApps.unavailableProfiles.addAll(removed);
 		primary.hideProfiles(removed);
 		secondary.hideProfiles(removed);
 		return !removed.isEmpty();
@@ -467,21 +465,20 @@ public class Apps {
 				newIcons.put(entry.getKey(), entry.getValue());
 			}
 		}
-		database.restoreFrecency(context, newIcons);
-		database.restoreSearchPicks(context, newIcons);
+		database.restoreFrecency(newIcons);
+		database.restoreSearchPicks(newIcons);
 		Menus menus = compileMenus(context, newApps);
 		removeObsoletePackageKeys(newApps, oldPackageApps,
 				packageRestriction);
 		if ((reconciliation & RECONCILED_MENU) != 0) {
-			MenuStorage.store(context, MENU_PRIMARY, menus.primary);
-			MenuStorage.store(context, MENU_SECONDARY, menus.secondary);
+			database.storeMenu(MENU_PRIMARY, menus.primary);
+			database.storeMenu(MENU_SECONDARY, menus.secondary);
 		}
 		try {
 			if (packageRestriction == null) {
-				database.replaceAllApps(context, newApps);
+				database.replaceAllApps(newApps);
 			} else {
-				database.replacePackage(context,
-						packageRestriction,
+				database.replacePackage(packageRestriction,
 						userRestriction,
 						newApps);
 			}
@@ -496,7 +493,7 @@ public class Apps {
 		}
 	}
 
-	private static Map<LauncherItemKey, AppIcon> getPackageApps(
+	static Map<LauncherItemKey, AppIcon> getPackageApps(
 			Map<LauncherItemKey, AppIcon> allApps,
 			String packageName,
 			UserHandle userHandle) {
@@ -581,7 +578,7 @@ public class Apps {
 		}
 		// Persist first so the shortcut survives even if an index that is
 		// already running clears the map before the next one re-injects it.
-		PieLauncherApp.getDatabase(context).storePinnedShortcut(context, icon);
+		PieLauncherApp.getDatabase(context).storePinnedShortcut(icon);
 		handler.post(() -> {
 			LauncherItemKey key = new LauncherItemKey(icon.componentName, icon.userHandle);
 			removedPinnedShortcuts.remove(key);
@@ -700,10 +697,9 @@ public class Apps {
 
 	private void injectPinnedShortcuts(
 			Context context,
-			Map<LauncherItemKey, AppIcon> allApps,
+			AppSnapshot allApps,
 			Set<ComponentName> hideApps) {
-		PieLauncherApp.getDatabase(context).restorePinnedShortcuts(
-				context, allApps);
+		PieLauncherApp.getDatabase(context).restorePinnedShortcuts(allApps);
 		if (hideApps != null) {
 			removeApps(allApps, hideApps);
 		}
@@ -728,16 +724,14 @@ public class Apps {
 			Context context,
 			HashSet<ComponentName> hideApps) {
 		AppSnapshot cachedApps = new AppSnapshot();
-		PieLauncherApp.getDatabase(context).restoreApps(context, cachedApps);
+		PieLauncherApp.getDatabase(context).restoreApps(cachedApps);
 		injectPinnedShortcuts(context, cachedApps, null);
 		removeApps(cachedApps, hideApps);
 		Menus menus = compileMenus(context, cachedApps);
 		handler.post(() -> updateApps(context, cachedApps, menus, false));
 	}
 
-	private Menus compileMenus(
-			Context context,
-			Map<LauncherItemKey, AppIcon> newApps) {
+	private Menus compileMenus(Context context, AppSnapshot newApps) {
 		return new Menus(
 				getPrimaryMenu(context, newApps,
 						PieLauncherApp.getPrefs(context).openListWith() ==
@@ -838,7 +832,7 @@ public class Apps {
 			String packageNameRestriction,
 			UserHandle userHandleRestriction,
 			HashSet<ComponentName> hideApps,
-			Map<LauncherItemKey, AppIcon> allApps) {
+			AppSnapshot allApps) {
 		PackageManager pm = context.getPackageManager();
 		PieLauncherApp.iconPack.selectPack(pm,
 				PieLauncherApp.getPrefs(context).getIconPack());
@@ -895,7 +889,7 @@ public class Apps {
 			Context context,
 			LauncherApps la,
 			UserManager um,
-			Map<LauncherItemKey, AppIcon> allApps,
+			AppSnapshot allApps,
 			String packageNameRestriction,
 			UserHandle userHandleRestriction,
 			Set<ComponentName> hideApps) {
@@ -913,7 +907,7 @@ public class Apps {
 		// apps was cleared and all profiles will be indexed.
 		for (UserHandle profile : profiles) {
 			if (AppLauncher.isPrivateProfileLocked(context, profile)) {
-				AppSnapshot.markUnavailable(allApps, profile);
+				allApps.markUnavailable(profile);
 				continue;
 			}
 			// A partial index cannot make a previously incomplete profile complete.
@@ -1012,13 +1006,13 @@ public class Apps {
 	}
 
 	private MenuItems getPrimaryMenu(Context context,
-			Map<LauncherItemKey, AppIcon> allApps,
+			AppSnapshot allApps,
 			boolean useDrawerIcon) {
 		AppIcon drawerIcon = useDrawerIcon
 				? addDrawerIcon(context, allApps)
 				: null;
-		MenuItems menu = MenuStorage.restore(context,
-				MENU_PRIMARY, allApps);
+		Database database = PieLauncherApp.getDatabase(context);
+		MenuItems menu = database.restoreMenu(MENU_PRIMARY, allApps);
 		if (drawerIcon != null) {
 			if (!menu.contains(drawerIcon)) {
 				menu.add(0, drawerIcon);
@@ -1030,20 +1024,20 @@ public class Apps {
 		if (menu.isEmpty() && !menu.hasUnavailableItems()) {
 			MenuDefaults.createInitialMenu(menu, allApps,
 					context.getPackageManager());
-			MenuStorage.store(context, MENU_PRIMARY, menu);
+			database.storeMenu(MENU_PRIMARY, menu);
 		}
 		return menu;
 	}
 
 	private MenuItems getSecondaryMenu(
 			Context context,
-			Map<LauncherItemKey, AppIcon> allApps) {
-		MenuItems menu = MenuStorage.restore(context,
-				MENU_SECONDARY, allApps);
+			AppSnapshot allApps) {
+		Database database = PieLauncherApp.getDatabase(context);
+		MenuItems menu = database.restoreMenu(MENU_SECONDARY, allApps);
 		if (menu.isEmpty() && !menu.hasUnavailableItems()) {
 			// Just add a few apps so users aren't confused by an empty menu.
 			MenuDefaults.createMenuForPopularApps(menu, allApps, 4);
-			MenuStorage.store(context, MENU_SECONDARY, menu);
+			database.storeMenu(MENU_SECONDARY, menu);
 		}
 		return menu;
 	}

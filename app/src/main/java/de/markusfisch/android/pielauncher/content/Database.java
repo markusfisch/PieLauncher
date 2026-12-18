@@ -87,6 +87,10 @@ public class Database {
 		execute(this::migrateFiles);
 	}
 
+	public static boolean isMainThread() {
+		return Looper.myLooper() == Looper.getMainLooper();
+	}
+
 	public void execute(Runnable task) {
 		executor.execute(() -> {
 			try {
@@ -103,9 +107,7 @@ public class Database {
 		});
 	}
 
-	public MenuItems restoreMenu(
-			String name,
-			Map<LauncherItemKey, Apps.AppIcon> allApps) {
+	public MenuItems restoreMenu(String name, AppSnapshot allApps) {
 		MenuItems icons = new MenuItems();
 		boolean aliasesChanged = false;
 		Set<ComponentName> hiddenApps =
@@ -127,17 +129,14 @@ public class Database {
 				boolean locked = AppLauncher.isPrivateProfileLocked(
 						context, key.userHandle);
 				if (locked) {
-					AppSnapshot.markUnavailable(allApps, key.userHandle);
+					allApps.markUnavailable(key.userHandle);
 				}
-				boolean hidden = locked || (allApps instanceof AppSnapshot &&
-						((AppSnapshot) allApps).unavailableProfiles.contains(
-								key.userHandle));
+				boolean hidden = locked ||
+						allApps.unavailableProfiles.contains(key.userHandle);
 				Apps.AppIcon icon = hidden ? null : allApps.get(key);
 				// A persisted cache can predate an unlock, installation or
 				// migration.
-				hidden |= icon == null &&
-						allApps instanceof AppSnapshot &&
-						((AppSnapshot) allApps).provisional;
+				hidden |= icon == null && allApps.provisional;
 				if (icon == null && !hidden) {
 					icon = findNewAlias(allApps, key, hiddenApps);
 					aliasesChanged |= icon != null;
@@ -210,7 +209,7 @@ public class Database {
 				keys.add(new LauncherItemKey(icon.componentName, icon.userHandle));
 			}
 		}
-		if (Looper.myLooper() == Looper.getMainLooper()) {
+		if (isMainThread()) {
 			execute(() -> storeMenuKeys(name, keys));
 		} else {
 			storeMenuKeys(name, keys);
@@ -256,7 +255,7 @@ public class Database {
 	}
 
 	public void storeHiddenApps(Set<ComponentName> componentNames) {
-		if (Looper.myLooper() == Looper.getMainLooper()) {
+		if (isMainThread()) {
 			Set<ComponentName> snapshot = new HashSet<>(componentNames);
 			execute(() -> storeHiddenApps(snapshot));
 			return;
@@ -276,9 +275,7 @@ public class Database {
 		}
 	}
 
-	public void restorePinnedShortcuts(
-			Context context,
-			Map<LauncherItemKey, Apps.AppIcon> apps) {
+	public void restorePinnedShortcuts(AppSnapshot apps) {
 		Cursor cursor = openHelper.getReadableDatabase().query(PINNED_SHORTCUTS,
 				new String[]{COMPONENT_NAME, USER_SERIAL, OWNER_PACKAGE,
 						SHORTCUT_ID, LABEL, ICON},
@@ -316,12 +313,12 @@ public class Database {
 				UserHandle userHandle = null;
 				long serialNumber = cursor.getLong(1);
 				if (AppLauncher.HAS_LAUNCHER_APP && serialNumber != NO_USER) {
-					userHandle = getUserForSerialNumber(context, serialNumber);
+					userHandle = getUserForSerialNumber(serialNumber);
 					if (userHandle == null) {
 						continue;
 					}
 					if (AppLauncher.isPrivateProfileLocked(context, userHandle)) {
-						AppSnapshot.markUnavailable(apps, userHandle);
+						apps.markUnavailable(userHandle);
 						continue;
 					}
 				}
@@ -337,10 +334,10 @@ public class Database {
 		}
 	}
 
-	public void storePinnedShortcut(Context context, Apps.AppIcon appIcon) {
-		if (Looper.myLooper() == Looper.getMainLooper()) {
+	public void storePinnedShortcut(Apps.AppIcon appIcon) {
+		if (isMainThread()) {
 			Apps.AppIcon snapshot = copyIcon(appIcon);
-			execute(() -> storePinnedShortcut(this.context, snapshot));
+			execute(() -> storePinnedShortcut(snapshot));
 			return;
 		}
 		byte[] icon = getIconBlob(appIcon);
@@ -349,7 +346,7 @@ public class Database {
 		}
 		ContentValues values = new ContentValues();
 		values.put(COMPONENT_NAME, appIcon.componentName.flattenToString());
-		putUserSerial(context, values, appIcon.userHandle);
+		putUserSerial(values, appIcon.userHandle);
 		values.put(OWNER_PACKAGE, appIcon.shortcutPackage);
 		values.put(SHORTCUT_ID, appIcon.shortcutId);
 		values.put(LABEL, appIcon.label);
@@ -359,25 +356,15 @@ public class Database {
 				SQLiteDatabase.CONFLICT_REPLACE);
 	}
 
-	public void removePinnedShortcut(Context context, Apps.AppIcon appIcon) {
-		if (Looper.myLooper() == Looper.getMainLooper()) {
+	public void removePinnedShortcut(Apps.AppIcon appIcon) {
+		if (isMainThread()) {
 			Apps.AppIcon snapshot = copyIcon(appIcon);
-			execute(() -> removePinnedShortcut(this.context, snapshot));
+			execute(() -> removePinnedShortcut(snapshot));
 			return;
 		}
-		SQLiteDatabase db = openHelper.getWritableDatabase();
-		if (AppLauncher.HAS_LAUNCHER_APP && appIcon.userHandle != null) {
-			db.delete(PINNED_SHORTCUTS,
-					COMPONENT_NAME + "=? AND " + USER_SERIAL + "=?",
-					new String[]{
-							appIcon.componentName.flattenToString(),
-							String.valueOf(getSerialNumberForUser(
-									context, appIcon.userHandle))
-					});
-		} else {
-			db.delete(PINNED_SHORTCUTS, COMPONENT_NAME + "=?",
-					new String[]{appIcon.componentName.flattenToString()});
-		}
+		deleteForUser(openHelper.getWritableDatabase(), PINNED_SHORTCUTS,
+				COMPONENT_NAME, appIcon.componentName.flattenToString(),
+				appIcon.userHandle);
 	}
 
 	public void restoreIconMappings(String packageName,
@@ -416,7 +403,7 @@ public class Database {
 	public void storeIconMappings(
 			String packageName,
 			Map<ComponentName, IconPack.PackAndDrawable> mappings) {
-		if (Looper.myLooper() == Looper.getMainLooper()) {
+		if (isMainThread()) {
 			Map<ComponentName, IconPack.PackAndDrawable> snapshot =
 					new HashMap<>(mappings);
 			execute(() -> storeIconMappings(packageName, snapshot));
@@ -593,12 +580,8 @@ public class Database {
 		}
 	}
 
-	public void restoreApps(
-			Context context,
-			Map<LauncherItemKey, Apps.AppIcon> apps) {
-		if (apps instanceof AppSnapshot) {
-			((AppSnapshot) apps).provisional = true;
-		}
+	public void restoreApps(AppSnapshot apps) {
+		apps.provisional = true;
 		SQLiteDatabase db = openHelper.getReadableDatabase();
 		Cursor cursor = db.query(APPS,
 				new String[]{COMPONENT_NAME, USER_SERIAL, LABEL, ICON},
@@ -621,12 +604,12 @@ public class Database {
 				UserHandle userHandle = null;
 				long serialNumber = cursor.getLong(1);
 				if (AppLauncher.HAS_LAUNCHER_APP && serialNumber != NO_USER) {
-					userHandle = getUserForSerialNumber(context, serialNumber);
+					userHandle = getUserForSerialNumber(serialNumber);
 					if (userHandle == null) {
 						continue;
 					}
 					if (AppLauncher.isPrivateProfileLocked(context, userHandle)) {
-						AppSnapshot.markUnavailable(apps, userHandle);
+						apps.markUnavailable(userHandle);
 						continue;
 					}
 				}
@@ -644,13 +627,11 @@ public class Database {
 		} finally {
 			cursor.close();
 		}
-		restoreFrecency(context, apps);
-		restoreSearchPicks(context, apps);
+		restoreFrecency(apps);
+		restoreSearchPicks(apps);
 	}
 
-	public void restoreFrecency(
-			Context context,
-			Map<LauncherItemKey, Apps.AppIcon> apps) {
+	public void restoreFrecency(Map<LauncherItemKey, Apps.AppIcon> apps) {
 		for (Apps.AppIcon appIcon : apps.values()) {
 			appIcon.frecencyScore = 0d;
 			appIcon.frecencyUpdatedAt = 0L;
@@ -660,7 +641,7 @@ public class Database {
 				null, null, null, null, null);
 		try {
 			while (cursor.moveToNext()) {
-				Apps.AppIcon appIcon = getAppIcon(context, apps,
+				Apps.AppIcon appIcon = getAppIcon(apps,
 						cursor.getString(0), cursor.getLong(1));
 				if (appIcon != null) {
 					appIcon.frecencyScore = cursor.getDouble(2);
@@ -672,9 +653,7 @@ public class Database {
 		}
 	}
 
-	public void restoreSearchPicks(
-			Context context,
-			Map<LauncherItemKey, Apps.AppIcon> apps) {
+	public void restoreSearchPicks(Map<LauncherItemKey, Apps.AppIcon> apps) {
 		for (Apps.AppIcon appIcon : apps.values()) {
 			appIcon.searchPicks = null;
 		}
@@ -688,7 +667,7 @@ public class Database {
 				null, null, null);
 		try {
 			while (cursor.moveToNext()) {
-				Apps.AppIcon appIcon = getAppIcon(context, apps,
+				Apps.AppIcon appIcon = getAppIcon(apps,
 						cursor.getString(1), cursor.getLong(2));
 				if (appIcon == null) {
 					continue;
@@ -718,7 +697,7 @@ public class Database {
 		UserHandle user = appIcon.userHandle;
 		execute(() -> {
 			try {
-				putUserSerial(this.context, values, user);
+				putUserSerial(values, user);
 				openHelper.getWritableDatabase().insertWithOnConflict(
 						APP_USAGE, null, values, SQLiteDatabase.CONFLICT_REPLACE);
 			} catch (SQLException | IllegalStateException e) {
@@ -754,7 +733,7 @@ public class Database {
 		UserHandle user = appIcon.userHandle;
 		execute(() -> {
 			try {
-				putUserSerial(this.context, values, user);
+				putUserSerial(values, user);
 				SQLiteDatabase db = openHelper.getWritableDatabase();
 				db.beginTransaction();
 				try {
@@ -772,10 +751,8 @@ public class Database {
 		});
 	}
 
-	public void replaceAllApps(
-			Context context,
-			Map<LauncherItemKey, Apps.AppIcon> apps) {
-		List<ContentValues> rows = prepareApps(context, apps);
+	public void replaceAllApps(Map<LauncherItemKey, Apps.AppIcon> apps) {
+		List<ContentValues> rows = prepareApps(apps);
 		SQLiteDatabase db = openHelper.getWritableDatabase();
 		db.beginTransaction();
 		try {
@@ -788,23 +765,15 @@ public class Database {
 	}
 
 	public void replacePackage(
-			Context context,
 			String packageName,
 			UserHandle userHandle,
 			Map<LauncherItemKey, Apps.AppIcon> apps) {
-		Map<LauncherItemKey, Apps.AppIcon> packageApps = new HashMap<>();
-		for (Map.Entry<LauncherItemKey, Apps.AppIcon> entry : apps.entrySet()) {
-			Apps.AppIcon appIcon = entry.getValue();
-			if (packageName.equals(appIcon.componentName.getPackageName()) &&
-					(userHandle == null || userHandle.equals(appIcon.userHandle))) {
-				packageApps.put(entry.getKey(), appIcon);
-			}
-		}
-		List<ContentValues> rows = prepareApps(context, packageApps);
+		List<ContentValues> rows = prepareApps(
+				Apps.getPackageApps(apps, packageName, userHandle));
 		SQLiteDatabase db = openHelper.getWritableDatabase();
 		db.beginTransaction();
 		try {
-			deletePackage(context, db, packageName, userHandle);
+			deleteForUser(db, APPS, PACKAGE_NAME, packageName, userHandle);
 			insertApps(db, rows);
 			db.setTransactionSuccessful();
 		} finally {
@@ -812,24 +781,24 @@ public class Database {
 		}
 	}
 
-	public void removePackage(
-			Context context,
-			String packageName,
-			UserHandle userHandle) {
+	public void removePackage(String packageName, UserHandle userHandle) {
 		SQLiteDatabase db = openHelper.getWritableDatabase();
 		db.beginTransaction();
 		try {
-			deletePackage(context, db, packageName, userHandle);
-			deleteUsage(context, db, packageName, userHandle);
-			deletePinnedShortcuts(context, db, packageName, userHandle);
+			deleteForUser(db, APPS, PACKAGE_NAME, packageName, userHandle);
+			deleteForUser(db, APP_USAGE, PACKAGE_NAME, packageName,
+					userHandle);
+			deleteForUser(db, SEARCH_PICKS, PACKAGE_NAME, packageName,
+					userHandle);
+			deleteForUser(db, PINNED_SHORTCUTS, OWNER_PACKAGE, packageName,
+					userHandle);
 			db.setTransactionSuccessful();
 		} finally {
 			db.endTransaction();
 		}
 	}
 
-	private static List<ContentValues> prepareApps(
-			Context context,
+	private List<ContentValues> prepareApps(
 			Map<LauncherItemKey, Apps.AppIcon> apps) {
 		List<ContentValues> rows = new ArrayList<>(apps.size());
 		long now = System.currentTimeMillis();
@@ -847,7 +816,7 @@ public class Database {
 			ContentValues values = new ContentValues();
 			values.put(COMPONENT_NAME, appIcon.componentName.flattenToString());
 			values.put(PACKAGE_NAME, appIcon.componentName.getPackageName());
-			putUserSerial(context, values, appIcon.userHandle);
+			putUserSerial(values, appIcon.userHandle);
 			values.put(LABEL, appIcon.label);
 			values.put(ICON, icon);
 			values.put(UPDATED_AT, now);
@@ -863,61 +832,23 @@ public class Database {
 		}
 	}
 
-	private void deletePackage(
-			Context context,
+	// Deletes the rows of the given user only, or of all users if
+	// userHandle is null.
+	private void deleteForUser(
 			SQLiteDatabase db,
-			String packageName,
+			String table,
+			String column,
+			String value,
 			UserHandle userHandle) {
 		if (AppLauncher.HAS_LAUNCHER_APP && userHandle != null) {
-			db.delete(APPS,
-					PACKAGE_NAME + "=? AND " + USER_SERIAL + "=?",
+			db.delete(table,
+					column + "=? AND " + USER_SERIAL + "=?",
 					new String[]{
-							packageName,
-							String.valueOf(getSerialNumberForUser(
-									context, userHandle))
+							value,
+							String.valueOf(getSerialNumberForUser(userHandle))
 					});
 		} else {
-			db.delete(APPS, PACKAGE_NAME + "=?", new String[]{packageName});
-		}
-	}
-
-	private void deleteUsage(
-			Context context,
-			SQLiteDatabase db,
-			String packageName,
-			UserHandle userHandle) {
-		for (String table : new String[]{APP_USAGE, SEARCH_PICKS}) {
-			if (AppLauncher.HAS_LAUNCHER_APP && userHandle != null) {
-				db.delete(table,
-						PACKAGE_NAME + "=? AND " + USER_SERIAL + "=?",
-						new String[]{
-								packageName,
-								String.valueOf(getSerialNumberForUser(
-										context, userHandle))
-						});
-			} else {
-				db.delete(table, PACKAGE_NAME + "=?",
-						new String[]{packageName});
-			}
-		}
-	}
-
-	private void deletePinnedShortcuts(
-			Context context,
-			SQLiteDatabase db,
-			String packageName,
-			UserHandle userHandle) {
-		if (AppLauncher.HAS_LAUNCHER_APP && userHandle != null) {
-			db.delete(PINNED_SHORTCUTS,
-					OWNER_PACKAGE + "=? AND " + USER_SERIAL + "=?",
-					new String[]{
-							packageName,
-							String.valueOf(getSerialNumberForUser(
-									context, userHandle))
-					});
-		} else {
-			db.delete(PINNED_SHORTCUTS, OWNER_PACKAGE + "=?",
-					new String[]{packageName});
+			db.delete(table, column + "=?", new String[]{value});
 		}
 	}
 
@@ -942,8 +873,7 @@ public class Database {
 		return appIcon.iconBytes;
 	}
 
-	private static Apps.AppIcon getAppIcon(
-			Context context,
+	private Apps.AppIcon getAppIcon(
 			Map<LauncherItemKey, Apps.AppIcon> apps,
 			String flattenedComponentName,
 			long serialNumber) {
@@ -954,7 +884,7 @@ public class Database {
 		}
 		UserHandle userHandle = null;
 		if (AppLauncher.HAS_LAUNCHER_APP && serialNumber != NO_USER) {
-			userHandle = getUserForSerialNumber(context, serialNumber);
+			userHandle = getUserForSerialNumber(serialNumber);
 			if (userHandle == null) {
 				return null;
 			}
@@ -962,13 +892,9 @@ public class Database {
 		return apps.get(new LauncherItemKey(componentName, userHandle));
 	}
 
-	private static void putUserSerial(
-			Context context,
-			ContentValues values,
-			UserHandle userHandle) {
+	private void putUserSerial(ContentValues values, UserHandle userHandle) {
 		if (AppLauncher.HAS_LAUNCHER_APP && userHandle != null) {
-			values.put(USER_SERIAL, getSerialNumberForUser(
-					context, userHandle));
+			values.put(USER_SERIAL, getSerialNumberForUser(userHandle));
 		} else {
 			values.put(USER_SERIAL, NO_USER);
 		}
@@ -976,18 +902,14 @@ public class Database {
 
 	@SuppressLint("UseRequiresApi")
 	@TargetApi(Build.VERSION_CODES.LOLLIPOP)
-	private static long getSerialNumberForUser(
-			Context context,
-			UserHandle userHandle) {
+	private long getSerialNumberForUser(UserHandle userHandle) {
 		UserManager um = AppLauncher.getUserManager(context);
 		return um != null ? um.getSerialNumberForUser(userHandle) : -1L;
 	}
 
 	@SuppressLint("UseRequiresApi")
 	@TargetApi(Build.VERSION_CODES.LOLLIPOP)
-	private static UserHandle getUserForSerialNumber(
-			Context context,
-			long serialNumber) {
+	private UserHandle getUserForSerialNumber(long serialNumber) {
 		UserManager um = AppLauncher.getUserManager(context);
 		return um != null ? um.getUserForSerialNumber(serialNumber) : null;
 	}
