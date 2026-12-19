@@ -24,10 +24,8 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -35,6 +33,7 @@ import de.markusfisch.android.pielauncher.BuildConfig;
 import de.markusfisch.android.pielauncher.app.PieLauncherApp;
 import de.markusfisch.android.pielauncher.graphics.Converter;
 import de.markusfisch.android.pielauncher.graphics.IconPack;
+import de.markusfisch.android.pielauncher.io.HiddenApps;
 
 public class Database {
 	private static final String APPS = "apps";
@@ -56,6 +55,7 @@ public class Database {
 	private static final String ITEM_KEY = "item_key";
 
 	private static final String HIDDEN_APPS = "hidden_apps";
+	private static final String HIDE_PACKAGE = "hide_package";
 
 	private static final String PINNED_SHORTCUTS = "pinned_shortcuts";
 	private static final String OWNER_PACKAGE = "owner_package";
@@ -110,8 +110,7 @@ public class Database {
 	public MenuItems restoreMenu(String name, AppSnapshot allApps) {
 		MenuItems icons = new MenuItems();
 		boolean aliasesChanged = false;
-		Set<ComponentName> hiddenApps =
-				PieLauncherApp.apps.hiddenAppsStorage.copyComponentNames();
+		HiddenApps hiddenApps = PieLauncherApp.apps.hiddenAppsStorage.copy();
 		Cursor cursor = openHelper.getReadableDatabase().query(MENU_ITEMS,
 				new String[]{ITEM_KEY},
 				MENU_NAME + "=?",
@@ -169,7 +168,7 @@ public class Database {
 	private static Apps.AppIcon findNewAlias(
 			Map<LauncherItemKey, Apps.AppIcon> allApps,
 			LauncherItemKey oldKey,
-			Set<ComponentName> hiddenApps) {
+			HiddenApps hiddenApps) {
 		String packageName = oldKey.componentName.getPackageName();
 		// Shortcut IDs are independent items, not activity aliases.
 		if (Apps.SHORTCUT_PACKAGE.equals(packageName) ||
@@ -235,17 +234,16 @@ public class Database {
 		}
 	}
 
-	public void restoreHiddenApps(Set<ComponentName> componentNames) {
-		componentNames.clear();
+	public void restoreHiddenApps(HiddenApps hiddenApps) {
 		Cursor cursor = openHelper.getReadableDatabase().query(HIDDEN_APPS,
-				new String[]{COMPONENT_NAME},
+				new String[]{COMPONENT_NAME, HIDE_PACKAGE},
 				null, null, null, null, null);
 		try {
 			while (cursor.moveToNext()) {
 				ComponentName componentName =
 						ComponentName.unflattenFromString(cursor.getString(0));
 				if (componentName != null) {
-					componentNames.add(componentName);
+					hiddenApps.add(componentName, cursor.getInt(1) != 0);
 				}
 			}
 		} finally {
@@ -253,9 +251,9 @@ public class Database {
 		}
 	}
 
-	public void storeHiddenApps(Set<ComponentName> componentNames) {
+	public void storeHiddenApps(HiddenApps hiddenApps) {
 		if (isMainThread()) {
-			Set<ComponentName> snapshot = new HashSet<>(componentNames);
+			HiddenApps snapshot = new HiddenApps(hiddenApps);
 			execute(() -> storeHiddenApps(snapshot));
 			return;
 		}
@@ -263,9 +261,12 @@ public class Database {
 		db.beginTransaction();
 		try {
 			db.delete(HIDDEN_APPS, null, null);
-			for (ComponentName componentName : componentNames) {
+			for (ComponentName componentName :
+					hiddenApps.getComponentNames()) {
 				ContentValues values = new ContentValues();
 				values.put(COMPONENT_NAME, componentName.flattenToString());
+				values.put(HIDE_PACKAGE,
+						hiddenApps.hidesPackage(componentName) ? 1 : 0);
 				db.insertOrThrow(HIDDEN_APPS, null, values);
 			}
 			db.setTransactionSuccessful();
@@ -915,7 +916,7 @@ public class Database {
 
 	private static class OpenHelper extends SQLiteOpenHelper {
 		OpenHelper(Context context) {
-			super(context, "app_cache.db", null, 5);
+			super(context, "app_cache.db", null, 6);
 		}
 
 		@Override
@@ -925,6 +926,7 @@ public class Database {
 			createUsageTables(db);
 			createShortcutsTable(db);
 			createSearchPicksTable(db);
+			addHidePackageColumn(db);
 		}
 
 		private static void createAppsTables(SQLiteDatabase db) {
@@ -1002,6 +1004,14 @@ public class Database {
 					USER_SERIAL + "));");
 		}
 
+		// Existing entries keep hiding only their component because it's
+		// unknown whether their package had other launcher activities
+		// when they were hidden.
+		private static void addHidePackageColumn(SQLiteDatabase db) {
+			db.execSQL("ALTER TABLE " + HIDDEN_APPS + " ADD COLUMN " +
+					HIDE_PACKAGE + " INTEGER NOT NULL DEFAULT 0;");
+		}
+
 		@Override
 		public void onUpgrade(
 				SQLiteDatabase db,
@@ -1018,6 +1028,9 @@ public class Database {
 			}
 			if (oldVersion < 5) {
 				createSearchPicksTable(db);
+			}
+			if (oldVersion < 6) {
+				addHidePackageColumn(db);
 			}
 		}
 

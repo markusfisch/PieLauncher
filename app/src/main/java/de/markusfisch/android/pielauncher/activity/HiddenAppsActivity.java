@@ -224,7 +224,8 @@ public class HiddenAppsActivity extends Activity {
 			final ArrayList<HiddenAppsAdapter.HiddenApp> hiddenApps =
 					new ArrayList<>();
 			for (ComponentName componentName :
-					PieLauncherApp.apps.hiddenAppsStorage.copyComponentNames()) {
+					PieLauncherApp.apps.hiddenAppsStorage.copy()
+							.getComponentNames()) {
 				for (UserHandle profile : profiles) {
 					if (!isProfileAvailable(profile)) {
 						continue;
@@ -298,11 +299,9 @@ public class HiddenAppsActivity extends Activity {
 			}
 		} else {
 			PackageManager pm = context.getPackageManager();
-			Intent intent = new Intent(Intent.ACTION_MAIN, null);
-			intent.addCategory(Intent.CATEGORY_LAUNCHER);
-			intent.setPackage(packageName);
 			ResolveInfo match = null;
-			for (ResolveInfo info : pm.queryIntentActivities(intent, 0)) {
+			for (ResolveInfo info :
+					AppLauncher.queryLauncherActivities(pm, packageName)) {
 				if (match == null || componentName.equals(
 						Apps.getComponentName(info.activityInfo))) {
 					match = info;

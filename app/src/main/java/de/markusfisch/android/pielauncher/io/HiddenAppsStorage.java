@@ -5,15 +5,17 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 
-import java.util.HashSet;
-import java.util.Iterator;
-
 import de.markusfisch.android.pielauncher.app.PieLauncherApp;
+import de.markusfisch.android.pielauncher.content.AppLauncher;
 import de.markusfisch.android.pielauncher.content.Database;
 
 public class HiddenAppsStorage {
+	private interface Change {
+		void apply(HiddenApps hiddenApps);
+	}
+
 	// Only access while synchronized on this.
-	private final HashSet<ComponentName> componentNames = new HashSet<>();
+	private final HiddenApps hiddenApps = new HiddenApps();
 
 	private boolean restored = false;
 
@@ -22,13 +24,10 @@ public class HiddenAppsStorage {
 	public void addAsync(Context context, ComponentName componentName) {
 		Context appContext = context.getApplicationContext();
 		PieLauncherApp.getDatabase(appContext).execute(() -> {
-			// Make sure store() doesn't overwrite what hasn't been
-			// restored yet.
-			restore(appContext);
-			synchronized (this) {
-				componentNames.add(componentName);
-			}
-			store(appContext);
+			boolean hidePackage = AppLauncher.isOnlyLauncherActivity(
+					appContext, componentName);
+			changeAndStore(appContext,
+					apps -> apps.add(componentName, hidePackage));
 		});
 	}
 
@@ -41,13 +40,8 @@ public class HiddenAppsStorage {
 		Context appContext = context.getApplicationContext();
 		PieLauncherApp.getDatabase(appContext).execute(() -> {
 			try {
-				// Make sure store() doesn't overwrite what hasn't been
-				// restored yet.
-				restore(appContext);
-				synchronized (this) {
-					componentNames.remove(componentName);
-				}
-				store(appContext);
+				changeAndStore(appContext,
+						apps -> apps.remove(componentName));
 			} finally {
 				new Handler(Looper.getMainLooper()).post(onDone);
 			}
@@ -56,17 +50,7 @@ public class HiddenAppsStorage {
 
 	// Must be called on the database executor.
 	public void removeAndStore(Context context, String packageName) {
-		// Make sure store() doesn't overwrite what hasn't been restored yet.
-		restore(context);
-		synchronized (this) {
-			for (Iterator<ComponentName> it = componentNames.iterator();
-					it.hasNext(); ) {
-				if (it.next().getPackageName().equals(packageName)) {
-					it.remove();
-				}
-			}
-		}
-		store(context);
+		changeAndStore(context, apps -> apps.removePackage(packageName));
 	}
 
 	public void restore(Context context) {
@@ -75,11 +59,15 @@ public class HiddenAppsStorage {
 				return;
 			}
 		}
-		HashSet<ComponentName> snapshot = new HashSet<>();
+		HiddenApps snapshot = new HiddenApps();
 		PieLauncherApp.getDatabase(context).restoreHiddenApps(snapshot);
 		synchronized (this) {
 			if (!restored) {
-				componentNames.addAll(snapshot);
+				for (ComponentName componentName :
+						snapshot.getComponentNames()) {
+					hiddenApps.add(componentName,
+							snapshot.hidesPackage(componentName));
+				}
 				restored = true;
 			}
 		}
@@ -89,14 +77,22 @@ public class HiddenAppsStorage {
 		Database database = PieLauncherApp.getDatabase(context);
 		if (Database.isMainThread()) {
 			// Copy on the executor so changes queued before are included.
-			database.execute(() -> database.storeHiddenApps(
-					copyComponentNames()));
+			database.execute(() -> database.storeHiddenApps(copy()));
 		} else {
-			database.storeHiddenApps(copyComponentNames());
+			database.storeHiddenApps(copy());
 		}
 	}
 
-	public synchronized HashSet<ComponentName> copyComponentNames() {
-		return new HashSet<>(componentNames);
+	public synchronized HiddenApps copy() {
+		return new HiddenApps(hiddenApps);
+	}
+
+	private void changeAndStore(Context context, Change change) {
+		// Make sure store() doesn't overwrite what hasn't been restored yet.
+		restore(context);
+		synchronized (this) {
+			change.apply(hiddenApps);
+		}
+		store(context);
 	}
 }

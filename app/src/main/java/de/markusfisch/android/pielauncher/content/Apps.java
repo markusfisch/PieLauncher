@@ -37,6 +37,7 @@ import de.markusfisch.android.pielauncher.activity.HomeActivity;
 import de.markusfisch.android.pielauncher.app.PieLauncherApp;
 import de.markusfisch.android.pielauncher.graphics.CanvasPieMenu;
 import de.markusfisch.android.pielauncher.graphics.Converter;
+import de.markusfisch.android.pielauncher.io.HiddenApps;
 import de.markusfisch.android.pielauncher.io.HiddenAppsStorage;
 import de.markusfisch.android.pielauncher.preference.Preferences;
 import de.markusfisch.android.pielauncher.widget.Toaster;
@@ -452,8 +453,8 @@ public class Apps {
 			String packageRestriction,
 			UserHandle userRestriction) {
 		hiddenAppsStorage.restore(context);
-		HashSet<ComponentName> hideApps = hiddenAppsStorage.copyComponentNames();
-		hideApps.add(new ComponentName(context, HomeActivity.class));
+		HiddenApps hideApps = hiddenAppsStorage.copy();
+		hideApps.add(new ComponentName(context, HomeActivity.class), false);
 		Map<LauncherItemKey, AppIcon> oldPackageApps =
 				getPackageApps(oldApps, packageRestriction, userRestriction);
 		if (needsCacheRestore) {
@@ -711,7 +712,7 @@ public class Apps {
 	private void injectPinnedShortcuts(
 			Context context,
 			AppSnapshot allApps,
-			Set<ComponentName> hideApps) {
+			HiddenApps hideApps) {
 		PieLauncherApp.getDatabase(context).restorePinnedShortcuts(allApps);
 		if (hideApps != null) {
 			removeApps(allApps, hideApps);
@@ -735,7 +736,7 @@ public class Apps {
 
 	private void restoreAppsFromCache(
 			Context context,
-			HashSet<ComponentName> hideApps) {
+			HiddenApps hideApps) {
 		AppSnapshot cachedApps = new AppSnapshot();
 		PieLauncherApp.getDatabase(context).restoreApps(cachedApps);
 		injectPinnedShortcuts(context, cachedApps, null);
@@ -830,10 +831,10 @@ public class Apps {
 
 	private static void removeApps(
 			Map<LauncherItemKey, AppIcon> allApps,
-			Set<ComponentName> componentNames) {
+			HiddenApps hiddenApps) {
 		Iterator<AppIcon> it = allApps.values().iterator();
 		while (it.hasNext()) {
-			if (componentNames.contains(it.next().componentName)) {
+			if (hiddenApps.contains(it.next().componentName)) {
 				it.remove();
 			}
 		}
@@ -843,7 +844,7 @@ public class Apps {
 			Context context,
 			String packageNameRestriction,
 			UserHandle userHandleRestriction,
-			HashSet<ComponentName> hideApps,
+			HiddenApps hideApps,
 			AppSnapshot allApps) {
 		PackageManager pm = context.getPackageManager();
 		PieLauncherApp.iconPack.selectPack(pm,
@@ -871,14 +872,9 @@ public class Apps {
 			PackageManager pm,
 			Map<LauncherItemKey, AppIcon> allApps,
 			String packageNameRestriction,
-			Set<ComponentName> hideApps) {
-		Intent intent = new Intent(Intent.ACTION_MAIN, null);
-		intent.addCategory(Intent.CATEGORY_LAUNCHER);
-		if (packageNameRestriction != null) {
-			intent.setPackage(packageNameRestriction);
-		}
-		List<ResolveInfo> activities = pm.queryIntentActivities(intent, 0);
-		for (ResolveInfo info : activities) {
+			HiddenApps hideApps) {
+		for (ResolveInfo info : AppLauncher.queryLauncherActivities(
+				pm, packageNameRestriction)) {
 			ComponentName componentName = getComponentName(info.activityInfo);
 			if (hideApps.contains(componentName)) {
 				continue;
@@ -904,7 +900,7 @@ public class Apps {
 			AppSnapshot allApps,
 			String packageNameRestriction,
 			UserHandle userHandleRestriction,
-			Set<ComponentName> hideApps) {
+			HiddenApps hideApps) {
 		List<UserHandle> profiles;
 		if (packageNameRestriction != null && userHandleRestriction != null) {
 			profiles = Collections.singletonList(userHandleRestriction);

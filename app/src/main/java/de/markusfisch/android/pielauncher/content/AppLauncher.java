@@ -9,6 +9,7 @@ import android.content.pm.LauncherActivityInfo;
 import android.content.pm.LauncherApps;
 import android.content.pm.LauncherUserInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.os.Build;
 import android.os.Process;
 import android.os.UserHandle;
@@ -207,6 +208,47 @@ public class AppLauncher {
 			// Throws on some Android versions for private profiles.
 			return new ArrayList<>();
 		}
+	}
+
+	public static List<ResolveInfo> queryLauncherActivities(
+			PackageManager pm,
+			String packageName) {
+		Intent intent = new Intent(Intent.ACTION_MAIN, null);
+		intent.addCategory(Intent.CATEGORY_LAUNCHER);
+		if (packageName != null) {
+			intent.setPackage(packageName);
+		}
+		return pm.queryIntentActivities(intent, 0);
+	}
+
+	// Whether no profile that can be queried has another launcher
+	// activity of the same package.
+	@SuppressLint("UseRequiresApi")
+	@TargetApi(Build.VERSION_CODES.LOLLIPOP)
+	public static boolean isOnlyLauncherActivity(
+			Context context,
+			ComponentName componentName) {
+		String packageName = componentName.getPackageName();
+		if (!HAS_LAUNCHER_APP) {
+			for (ResolveInfo info : queryLauncherActivities(
+					context.getPackageManager(), packageName)) {
+				if (!componentName.equals(
+						Apps.getComponentName(info.activityInfo))) {
+					return false;
+				}
+			}
+			return true;
+		}
+		LauncherApps la = getLauncherApps(context);
+		for (UserHandle profile : getProfiles(getUserManager(context))) {
+			for (LauncherActivityInfo info :
+					getActivityList(la, packageName, profile)) {
+				if (!componentName.equals(info.getComponentName())) {
+					return false;
+				}
+			}
+		}
+		return true;
 	}
 
 	// Whether any profile may still have launcher activities of the
