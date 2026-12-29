@@ -95,7 +95,8 @@ public class SystemBars {
 		view.setOnApplyWindowInsetsListener((v, insets) -> {
 			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
 				Insets systemBarsInsets = insets.getInsets(
-						WindowInsets.Type.systemBars());
+						WindowInsets.Type.systemBars() |
+								WindowInsets.Type.displayCutout());
 				listener.onApplyInsets(
 						systemBarsInsets.left,
 						systemBarsInsets.top,
@@ -106,9 +107,16 @@ public class SystemBars {
 				//noinspection deprecation
 				if (insets.hasSystemWindowInsets()) {
 					//noinspection deprecation
+					int top = insets.getSystemWindowInsetTop();
+					if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+							insets.getDisplayCutout() != null) {
+						top = Math.max(top,
+								insets.getDisplayCutout().getSafeInsetTop());
+					}
+					//noinspection deprecation
 					listener.onApplyInsets(
 							insets.getSystemWindowInsetLeft(),
-							insets.getSystemWindowInsetTop(),
+							top,
 							insets.getSystemWindowInsetRight(),
 							insets.getSystemWindowInsetBottom());
 				}

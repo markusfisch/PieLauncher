@@ -65,6 +65,10 @@ public class AppPieView extends View {
 		void onDragDown(float alpha);
 	}
 
+	public interface OverlayListener {
+		void onOverlayAlphaChanged(float overlayAlpha);
+	}
+
 	private static final int HAPTIC_FEEDBACK_DOWN =
 			Build.VERSION.SDK_INT < Build.VERSION_CODES.M
 					? HapticFeedbackConstants.KEYBOARD_TAP
@@ -227,6 +231,8 @@ public class AppPieView extends View {
 	private int maxAppShortcutsScrollY;
 	private int mode = MODE_PIE;
 	private ListListener listListener;
+	private OverlayListener overlayListener;
+	private float lastOverlayAlpha = -1f;
 	private List<Apps.AppIcon> appList;
 	private Rect highlightedAction;
 	private Apps.AppIcon grabbedIcon;
@@ -378,6 +384,45 @@ public class AppPieView extends View {
 
 	public void setListListener(ListListener listener) {
 		listListener = listener;
+	}
+
+	public void setOverlayListener(OverlayListener listener) {
+		overlayListener = listener;
+		lastOverlayAlpha = -1f;
+	}
+
+	public void reloadPreferences() {
+		if (maxRadius > 0) {
+			applyPiePreferences();
+		}
+		if (viewWidth > 0 && viewHeight > 0) {
+			updateChangePieIcons();
+		}
+		invalidate();
+	}
+
+	public static int[] getRadiusPresets(DisplayMetrics dm) {
+		int viewMin = Math.min(dm.widthPixels, dm.heightPixels);
+		float maxIconSize = 64f * dm.density;
+		if (Math.floor(viewMin * .28f) > maxIconSize) {
+			viewMin = Math.round(maxIconSize / .28f);
+		}
+		int maxR = Math.round(viewMin * .5f);
+		int minR = Math.round(maxR * .5f);
+		int medR = minR + (maxR - minR) / 2;
+		return new int[]{minR, medR, maxR};
+	}
+
+	public static int getRadiusSegment(int r, int minR, int medR, int maxR) {
+		int dMin = Math.abs(r - minR);
+		int dMed = Math.abs(r - medR);
+		int dMax = Math.abs(r - maxR);
+		if (dMin < dMed && dMin < dMax) {
+			return 0;
+		} else if (dMed < dMin && dMed < dMax) {
+			return 1;
+		}
+		return 2;
 	}
 
 	public void resetScroll() {
@@ -610,6 +655,11 @@ public class AppPieView extends View {
 		float fList = Math.min(fadeList.get(now, ad), dragProgress);
 		float fEdit = fadeEdit.get(now, ad);
 		float fMax = easeSlowerIn(Math.max(fPie, Math.max(fList, fEdit)));
+		if (overlayListener != null &&
+				Math.abs(fMax - lastOverlayAlpha) > 0.005f) {
+			lastOverlayAlpha = fMax;
+			overlayListener.onOverlayAlphaChanged(fMax);
+		}
 
 		int bbr = prefs.getBackgroundBlurRadius();
 		if (bbr > 0) {
@@ -2088,15 +2138,7 @@ public class AppPieView extends View {
 	}
 
 	private int getRadiusSegment(int r) {
-		int dMin = Math.abs(r - minRadius);
-		int dMed = Math.abs(r - medRadius);
-		int dMax = Math.abs(r - maxRadius);
-		if (dMin < dMed && dMin < dMax) {
-			return 0;
-		} else if (dMed < dMin && dMed < dMax) {
-			return 1;
-		}
-		return 2;
+		return getRadiusSegment(r, minRadius, medRadius, maxRadius);
 	}
 
 	private void updateSplitPieIcon() {
@@ -2906,9 +2948,17 @@ public class AppPieView extends View {
 
 	private void darkenBackground(Canvas canvas, float f) {
 		int max = (translucentBackgroundColor >> 24) & 0xff;
-		if (mode == MODE_PIE && prefs.darkenBackground() ==
-				Preferences.DARKEN_BACKGROUND_LIGHT) {
-			max /= 2;
+		if (mode == MODE_PIE) {
+			switch (prefs.darkenBackground()) {
+				case Preferences.DARKEN_BACKGROUND_LIGHT:
+					max /= 2;
+					break;
+				case Preferences.DARKEN_BACKGROUND_MEDIUM:
+					max = (max * 3) / 4;
+					break;
+				default:
+					break;
+			}
 		}
 		int alpha = Math.round(f * max);
 		if (alpha == 0) {

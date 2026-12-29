@@ -45,6 +45,19 @@ public class Preferences {
 	public static final int DARKEN_BACKGROUND_NONE = 0;
 	public static final int DARKEN_BACKGROUND_LIGHT = 1;
 	public static final int DARKEN_BACKGROUND_HEAVY = 2;
+	public static final int DARKEN_BACKGROUND_MEDIUM = 3;
+	public static final int CLOCK_SIZE_MEDIUM = 0;
+	public static final int CLOCK_SIZE_LARGE = 1;
+	public static final int CLOCK_SIZE_GIANT = 2;
+	public static final int CLOCK_STYLE_WHITE = 0;
+	public static final int CLOCK_STYLE_WHITE_BOLD = 1;
+	public static final int CLOCK_STYLE_BLUE = 2;
+	public static final int CLOCK_STYLE_TRANSLUCENT_GRAY = 3;
+	public static final int CLOCK_ALIGN_CENTER = 0;
+	public static final int CLOCK_ALIGN_LEFT = 1;
+	public static final int CLOCK_ALIGN_RIGHT = 2;
+	public static final int BEDSIDE_ROTATION_90 = 0;
+	public static final int BEDSIDE_ROTATION_270 = 1;
 	public static final int IMMERSIVE_MODE_DISABLED = 0;
 	public static final int IMMERSIVE_MODE_STATUS_BAR = 1;
 	public static final int IMMERSIVE_MODE_NAVIGATION_BAR = 2;
@@ -96,6 +109,14 @@ public class Preferences {
 	private static final String SPLIT_PIE_MENU = "split_pie_menu";
 	private static final String ADDITIONAL_TOUCH_MENU = "additional_touch_menu";
 	private static final String CIRCLE_SWAPS_MENUS = "circle_swaps";
+	private static final String SHOW_HOME_CLOCK = "show_home_clock";
+	private static final String HOME_CLOCK_SIZE = "home_clock_size";
+	private static final String HOME_CLOCK_STYLE = "home_clock_style";
+	private static final String SHOW_HOME_CLOCK_DATE = "show_home_clock_date";
+	private static final String HOME_CLOCK_ALIGNMENT = "home_clock_alignment";
+	private static final String SHOW_HOME_CLOCK_SECONDS = "show_home_clock_seconds";
+	private static final String BEDSIDE_CLOCK_MODE = "bedside_clock_mode";
+	private static final String BEDSIDE_ROTATION = "bedside_rotation";
 
 	private final SharedPreferences preferences;
 	private final SystemSettings systemSettings;
@@ -134,6 +155,14 @@ public class Preferences {
 	private int splitPieMenu = ALTERNATE_MENU_NONE;
 	private int additionalTouchMenu = ALTERNATE_MENU_NONE;
 	private int circleSwapsMenus = ALTERNATE_MENU_NONE;
+	private boolean showHomeClock = true;
+	private int homeClockSize = CLOCK_SIZE_LARGE;
+	private int homeClockStyle = CLOCK_STYLE_WHITE;
+	private boolean showHomeClockDate = true;
+	private int homeClockAlignment = CLOCK_ALIGN_CENTER;
+	private boolean showHomeClockSeconds = false;
+	private boolean bedsideClockMode = false;
+	private int bedsideRotation = BEDSIDE_ROTATION_90;
 
 	public Preferences(Context context) {
 		Context appContext = context.getApplicationContext();
@@ -203,6 +232,22 @@ public class Preferences {
 				additionalTouchMenu);
 		circleSwapsMenus = preferences.getInt(CIRCLE_SWAPS_MENUS,
 				circleSwapsMenus);
+		showHomeClock = preferences.getBoolean(SHOW_HOME_CLOCK,
+				showHomeClock);
+		homeClockSize = preferences.getInt(HOME_CLOCK_SIZE,
+				homeClockSize);
+		homeClockStyle = preferences.getInt(HOME_CLOCK_STYLE,
+				homeClockStyle);
+		showHomeClockDate = preferences.getBoolean(SHOW_HOME_CLOCK_DATE,
+				showHomeClockDate);
+		homeClockAlignment = preferences.getInt(HOME_CLOCK_ALIGNMENT,
+				homeClockAlignment);
+		showHomeClockSeconds = preferences.getBoolean(SHOW_HOME_CLOCK_SECONDS,
+				showHomeClockSeconds);
+		bedsideClockMode = preferences.getBoolean(BEDSIDE_CLOCK_MODE,
+				bedsideClockMode);
+		bedsideRotation = preferences.getInt(BEDSIDE_ROTATION,
+				bedsideRotation);
 	}
 
 	public boolean skipSetup() {
@@ -509,6 +554,78 @@ public class Preferences {
 	public void setCircleSwapsMenus(int circleSwapsMenus) {
 		this.circleSwapsMenus = circleSwapsMenus;
 		put(CIRCLE_SWAPS_MENUS, circleSwapsMenus).apply();
+	}
+
+	public boolean showHomeClock() {
+		return showHomeClock;
+	}
+
+	public void setShowHomeClock(boolean showHomeClock) {
+		this.showHomeClock = showHomeClock;
+		put(SHOW_HOME_CLOCK, showHomeClock).apply();
+	}
+
+	public int getHomeClockSize() {
+		return homeClockSize;
+	}
+
+	public void setHomeClockSize(int homeClockSize) {
+		this.homeClockSize = homeClockSize;
+		put(HOME_CLOCK_SIZE, homeClockSize).apply();
+	}
+
+	public int getHomeClockStyle() {
+		return homeClockStyle;
+	}
+
+	public void setHomeClockStyle(int homeClockStyle) {
+		this.homeClockStyle = homeClockStyle;
+		put(HOME_CLOCK_STYLE, homeClockStyle).apply();
+	}
+
+	public boolean showHomeClockDate() {
+		return showHomeClockDate;
+	}
+
+	public void setShowHomeClockDate(boolean showHomeClockDate) {
+		this.showHomeClockDate = showHomeClockDate;
+		put(SHOW_HOME_CLOCK_DATE, showHomeClockDate).apply();
+	}
+
+	public int getHomeClockAlignment() {
+		return homeClockAlignment;
+	}
+
+	public void setHomeClockAlignment(int homeClockAlignment) {
+		this.homeClockAlignment = homeClockAlignment;
+		put(HOME_CLOCK_ALIGNMENT, homeClockAlignment).apply();
+	}
+
+	public boolean showHomeClockSeconds() {
+		return showHomeClockSeconds;
+	}
+
+	public void setShowHomeClockSeconds(boolean showHomeClockSeconds) {
+		this.showHomeClockSeconds = showHomeClockSeconds;
+		put(SHOW_HOME_CLOCK_SECONDS, showHomeClockSeconds).apply();
+	}
+
+	public boolean bedsideClockMode() {
+		return bedsideClockMode;
+	}
+
+	public void setBedsideClockMode(boolean bedsideClockMode) {
+		this.bedsideClockMode = bedsideClockMode;
+		put(BEDSIDE_CLOCK_MODE, bedsideClockMode).apply();
+	}
+
+	public int getBedsideRotation() {
+		return bedsideRotation;
+	}
+
+	public void setBedsideRotation(int bedsideRotation) {
+		this.bedsideRotation = bedsideRotation;
+		put(BEDSIDE_ROTATION, bedsideRotation).apply();
 	}
 
 	public float getAnimationDuration() {

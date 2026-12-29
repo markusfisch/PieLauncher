@@ -6,6 +6,10 @@
 		android:layout_width="match_parent"
 		android:layout_height="match_parent"
 		android:scrollbars="vertical"/>
+	<de.markusfisch.android.pielauncher.widget.HomeClockView
+		android:id="@+id/clock"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"/>
 	<EditText
 		tools:ignore="LabelFor"
 		android:id="@+id/search"

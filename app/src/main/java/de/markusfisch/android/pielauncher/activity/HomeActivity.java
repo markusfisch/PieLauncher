@@ -31,6 +31,7 @@ import de.markusfisch.android.pielauncher.view.SoftKeyboard;
 import de.markusfisch.android.pielauncher.view.SystemBars;
 import de.markusfisch.android.pielauncher.widget.AppPieView;
 import de.markusfisch.android.pielauncher.widget.Dialog;
+import de.markusfisch.android.pielauncher.widget.HomeClockView;
 
 public class HomeActivity extends Activity {
 	private static final String DOUBLE_SPACE = "  ";
@@ -42,6 +43,7 @@ public class HomeActivity extends Activity {
 	private GestureDetector gestureDetector;
 	private ToolbarBackground toolbarBackground;
 	private AppPieView pieView;
+	private HomeClockView clockView;
 	private EditText searchInput;
 	private ImageView prefsButton;
 	private boolean updateAfterTextChange = true;
@@ -153,21 +155,26 @@ public class HomeActivity extends Activity {
 
 		toolbarBackground = new ToolbarBackground(getResources());
 		pieView = findViewById(R.id.pie);
+		clockView = findViewById(R.id.clock);
 		searchInput = findViewById(R.id.search);
 		prefsButton = findViewById(R.id.preferences);
 
+		clockView.refreshPreferences(prefs);
 		initPieView();
 		initPrefsButton();
 		initSearchInput();
 
 		SystemBars.listenForWindowInsets(pieView,
-				(left, top, right, bottom) -> pieView.setPadding(
-						left,
-						// Never set a top padding because the list should
-						// appear under the status bar.
-						0,
-						right,
-						bottom));
+				(left, top, right, bottom) -> {
+					pieView.setPadding(
+							left,
+							// Never set a top padding because the list should
+							// appear under the status bar.
+							0,
+							right,
+							bottom);
+					clockView.applySystemInsets(left, top, right, bottom);
+				});
 
 		immersiveMode = prefs.getImmersiveMode();
 		SystemBars.setTransparentSystemBars(getWindow(), immersiveMode);
@@ -266,6 +273,9 @@ public class HomeActivity extends Activity {
 	protected void onResume() {
 		super.onResume();
 		updateSystemBars();
+		pieView.reloadPreferences();
+		clockView.refreshPreferences(prefs);
+		clockView.startListening();
 		if (showAllAppsOnResume) {
 			showAllApps();
 			showAllAppsOnResume = false;
@@ -276,6 +286,7 @@ public class HomeActivity extends Activity {
 
 	@Override
 	protected void onPause() {
+		clockView.stopListening();
 		super.onPause();
 		pausedAt = SystemClock.uptimeMillis();
 	}
@@ -294,6 +305,7 @@ public class HomeActivity extends Activity {
 
 	private void initPieView() {
 		pieView.setWindow(getWindow());
+		pieView.setOverlayListener(clockView::setOverlayFraction);
 		pieView.setListListener(new AppPieView.ListListener() {
 			@Override
 			public void onOpenList(boolean resume) {
