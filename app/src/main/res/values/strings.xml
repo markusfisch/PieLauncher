@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
 	<string name="app_name">Pie Launcher</string>
 	<string name="tip_loading">Loading…</string>
 	<string name="editor_unavailable_while_loading">Please wait until apps have finished loading</string>
@@ -20,6 +20,7 @@
 	<string name="darken_background">Darken background</string>
 	<string name="darken_background_yes">Heavy (Default)</string>
 	<string name="darken_background_light">Light</string>
+	<string name="darken_background_medium">Medium</string>
 	<string name="darken_background_no">None</string>
 	<string name="blur_background">Blur background</string>
 	<string name="background_blur_radius_medium">Medium</string>
@@ -147,4 +148,45 @@
 	<string name="activity_not_enabled">Activity not enabled\n</string>
 	<string name="added_to_home_screen">Added %1$s</string>
 	<string name="removed_from_home_screen">Removed %1$s</string>
+	<string name="category_clock">Home clock</string>
+	<string name="category_bedside">Bedside mode</string>
+	<string name="category_drawer_search">App drawer and search</string>
+	<string name="category_general">General and system</string>
+	<string name="show_home_clock">Large top clock</string>
+	<string name="show_home_clock_yes">Enabled (Default)</string>
+	<string name="show_home_clock_no">Disabled</string>
+	<string name="home_clock_size">Clock size</string>
+	<string name="home_clock_size_medium">Medium</string>
+	<string name="home_clock_size_large">Large (Default)</string>
+	<string name="home_clock_size_giant">Giant (full width)</string>
+	<string name="show_home_clock_seconds">Show seconds</string>
+	<string name="show_home_clock_seconds_yes">Yes (HH:MM:SS)</string>
+	<string name="show_home_clock_seconds_no">No (HH:MM, battery saver)</string>
+	<string name="home_clock_style">Clock style and color</string>
+	<string name="home_clock_style_white">Pure white (Default)</string>
+	<string name="home_clock_style_white_bold">Bold white</string>
+	<string name="home_clock_style_blue">Blue (#0088FF)</string>
+	<string name="home_clock_style_translucent_gray">Translucent light gray</string>
+	<string name="show_home_clock_date">Show date below time</string>
+	<string name="show_home_clock_date_yes">Yes (Default)</string>
+	<string name="show_home_clock_date_no">No</string>
+	<string name="home_clock_alignment">Clock alignment</string>
+	<string name="home_clock_alignment_center">Center (Default)</string>
+	<string name="home_clock_alignment_left">Left</string>
+	<string name="home_clock_alignment_right">Right</string>
+	<string name="bedside_clock_mode">Bedside clock mode</string>
+	<string name="bedside_clock_mode_yes">Enabled (sideways fullscreen)</string>
+	<string name="bedside_clock_mode_no">Disabled</string>
+	<string name="bedside_rotation">Bedside rotation</string>
+	<string name="bedside_rotation_90">90 degrees (cable right)</string>
+	<string name="bedside_rotation_270">270 degrees (cable left)</string>
+	<string name="app_version_title">App version</string>
+	<string name="app_version_summary">Pie Launcher %1$s (%2$d)</string>
+	<string name="pie_radius">Circle size (Radius)</string>
+	<string name="pie_radius_small">Small</string>
+	<string name="pie_radius_medium">Medium</string>
+	<string name="pie_radius_large">Large (Default)</string>
+	<string name="pie_icon_scale">Circle icon size</string>
+	<string name="pie_icon_scale_normal">Normal (Default)</string>
+	<string name="pie_icon_scale_compact">Compact</string>
 </resources>

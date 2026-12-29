@@ -18,11 +18,28 @@
 	<style name="Preference" parent="@android:style/Widget.TextView">
 		<item name="android:layout_width">match_parent</item>
 		<item name="android:layout_height">wrap_content</item>
-		<item name="android:padding">16dp</item>
+		<item name="android:paddingLeft">20dp</item>
+		<item name="android:paddingRight">20dp</item>
+		<item name="android:paddingTop">16dp</item>
+		<item name="android:paddingBottom">16dp</item>
+		<item name="android:drawablePadding">16dp</item>
+		<item name="android:gravity">center_vertical</item>
 		<item name="android:textColor">@color/text_color_preference</item>
 		<item name="android:lineSpacingExtra">3dp</item>
 	</style>
 	<style name="PreferenceWithSeparator" parent="Preference">
+		<item name="android:background">@drawable/bottom_border</item>
+	</style>
+	<style name="PreferenceSectionLabel" parent="@android:style/Widget.TextView">
+		<item name="android:layout_width">match_parent</item>
+		<item name="android:layout_height">wrap_content</item>
+		<item name="android:paddingLeft">20dp</item>
+		<item name="android:paddingRight">20dp</item>
+		<item name="android:paddingTop">20dp</item>
+		<item name="android:paddingBottom">8dp</item>
+		<item name="android:textColor">#80bfff</item>
+		<item name="android:textSize">13sp</item>
+		<item name="android:textStyle">bold</item>
 		<item name="android:background">@drawable/bottom_border</item>
 	</style>
 	<style name="Button" parent="@android:style/Widget.Button">

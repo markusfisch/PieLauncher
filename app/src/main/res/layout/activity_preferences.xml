@@ -12,12 +12,16 @@
 			android:orientation="vertical">
 			<de.markusfisch.android.pielauncher.widget.PreferenceView
 				android:id="@+id/welcome"
-				android:drawablePadding="8dp"
+				android:drawablePadding="16dp"
 				android:drawableLeft="@drawable/ic_info"
 				android:drawableStart="@drawable/ic_info"
+				android:gravity="center_vertical"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				android:padding="16dp"
+				android:paddingLeft="20dp"
+				android:paddingRight="20dp"
+				android:paddingTop="16dp"
+				android:paddingBottom="16dp"
 				android:layout_marginBottom="1dp"
 				android:textAppearance="@android:style/TextAppearance.Medium"
 				android:textColor="@color/text_color"
@@ -26,10 +30,14 @@
 			<de.markusfisch.android.pielauncher.widget.PreferenceView
 				style="@style/PreferenceWithSeparator"
 				android:id="@+id/disable_battery_optimization"
+				android:drawableLeft="@drawable/ic_pref_battery"
+				android:drawableStart="@drawable/ic_pref_battery"
 				android:text="@string/disable_battery_optimization" />
 			<de.markusfisch.android.pielauncher.widget.PreferenceView
 				style="@style/Preference"
 				android:id="@+id/make_default_launcher"
+				android:drawableLeft="@drawable/ic_pref_home"
+				android:drawableStart="@drawable/ic_pref_home"
 				android:text="@string/make_default_launcher" />
 			<LinearLayout
 				android:id="@+id/sections"
@@ -38,24 +46,175 @@
 				android:orientation="vertical">
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
-					android:id="@+id/section_appearance"
-					android:text="@string/category_appearance" />
+					android:id="@+id/section_clock"
+					android:drawableLeft="@drawable/ic_pref_clock"
+					android:drawableStart="@drawable/ic_pref_clock"
+					android:text="@string/category_clock" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/section_bedside"
+					android:drawableLeft="@drawable/ic_pref_bedside"
+					android:drawableStart="@drawable/ic_pref_bedside"
+					android:text="@string/category_bedside" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/section_pie_menu"
+					android:drawableLeft="@drawable/ic_radius_large"
+					android:drawableStart="@drawable/ic_radius_large"
 					android:text="@string/category_pie_menu" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
-					android:id="@+id/section_app_drawer"
-					android:text="@string/category_app_drawer" />
+					android:id="@+id/section_appearance"
+					android:drawableLeft="@drawable/ic_pref_palette"
+					android:drawableStart="@drawable/ic_pref_palette"
+					android:text="@string/category_appearance" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
-					android:id="@+id/section_search"
-					android:text="@string/category_search" />
+					android:id="@+id/section_drawer_search"
+					android:drawableLeft="@drawable/ic_pref_apps"
+					android:drawableStart="@drawable/ic_pref_apps"
+					android:text="@string/category_drawer_search" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/Preference"
-					android:id="@+id/section_advanced"
-					android:text="@string/category_advanced" />
+					android:id="@+id/section_general"
+					android:drawableLeft="@drawable/ic_preferences"
+					android:drawableStart="@drawable/ic_preferences"
+					android:text="@string/category_general" />
+			</LinearLayout>
+			<LinearLayout
+				android:id="@+id/clock"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:visibility="gone"
+				android:orientation="vertical">
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/show_home_clock"
+					android:drawableLeft="@drawable/ic_pref_clock"
+					android:drawableStart="@drawable/ic_pref_clock"
+					android:text="@string/show_home_clock_yes" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/home_clock_size"
+					android:drawableLeft="@drawable/ic_pref_text_size"
+					android:drawableStart="@drawable/ic_pref_text_size"
+					android:text="@string/home_clock_size_large" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/show_home_clock_seconds"
+					android:drawableLeft="@drawable/ic_pref_seconds"
+					android:drawableStart="@drawable/ic_pref_seconds"
+					android:text="@string/show_home_clock_seconds_no" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/home_clock_style"
+					android:drawableLeft="@drawable/ic_pref_palette"
+					android:drawableStart="@drawable/ic_pref_palette"
+					android:text="@string/home_clock_style_white" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/show_home_clock_date"
+					android:drawableLeft="@drawable/ic_pref_calendar"
+					android:drawableStart="@drawable/ic_pref_calendar"
+					android:text="@string/show_home_clock_date_yes" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/Preference"
+					android:id="@+id/home_clock_alignment"
+					android:drawableLeft="@drawable/ic_pref_align"
+					android:drawableStart="@drawable/ic_pref_align"
+					android:text="@string/home_clock_alignment_center" />
+			</LinearLayout>
+			<LinearLayout
+				android:id="@+id/bedside"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:visibility="gone"
+				android:orientation="vertical">
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/bedside_clock_mode"
+					android:drawableLeft="@drawable/ic_pref_bedside"
+					android:drawableStart="@drawable/ic_pref_bedside"
+					android:text="@string/bedside_clock_mode_no" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/bedside_rotation"
+					android:drawableLeft="@drawable/ic_pref_rotate"
+					android:drawableStart="@drawable/ic_pref_rotate"
+					android:text="@string/bedside_rotation_90" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/bedside_show_seconds"
+					android:drawableLeft="@drawable/ic_pref_seconds"
+					android:drawableStart="@drawable/ic_pref_seconds"
+					android:text="@string/show_home_clock_seconds_no" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/bedside_clock_style"
+					android:drawableLeft="@drawable/ic_pref_palette"
+					android:drawableStart="@drawable/ic_pref_palette"
+					android:text="@string/home_clock_style_white" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/Preference"
+					android:id="@+id/bedside_show_date"
+					android:drawableLeft="@drawable/ic_pref_calendar"
+					android:drawableStart="@drawable/ic_pref_calendar"
+					android:text="@string/show_home_clock_date_yes" />
+			</LinearLayout>
+			<LinearLayout
+				android:id="@+id/pie_menu"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:visibility="gone"
+				android:orientation="vertical">
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/pie_radius"
+					android:drawableLeft="@drawable/ic_radius_large"
+					android:drawableStart="@drawable/ic_radius_large"
+					android:text="@string/pie_radius_large" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/pie_icon_scale"
+					android:drawableLeft="@drawable/ic_icon_scale_large"
+					android:drawableStart="@drawable/ic_icon_scale_large"
+					android:text="@string/pie_icon_scale_normal" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/dead_zone"
+					android:drawableLeft="@drawable/ic_pref_touch_zone"
+					android:drawableStart="@drawable/ic_pref_touch_zone"
+					android:text="@string/dead_zone_top_bottom" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/expand_panel_in_dead_zone"
+					android:drawableLeft="@drawable/ic_pref_notifications"
+					android:drawableStart="@drawable/ic_pref_notifications"
+					android:text="@string/expand_panel_in_dead_zone_yes" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/split_pie_menu"
+					android:drawableLeft="@drawable/ic_screen_upper"
+					android:drawableStart="@drawable/ic_screen_upper"
+					android:text="@string/split_pie_menu" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/circle_swaps_menus"
+					android:drawableLeft="@drawable/ic_twist_90"
+					android:drawableStart="@drawable/ic_twist_90"
+					android:text="@string/circle_swaps_menus" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/additional_touch_menu"
+					android:drawableLeft="@drawable/ic_pref_multi_touch"
+					android:drawableStart="@drawable/ic_pref_multi_touch"
+					android:text="@string/additional_touch_menu" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/Preference"
+					android:id="@+id/haptic_feedback"
+					android:drawableLeft="@drawable/ic_pref_vibration"
+					android:drawableStart="@drawable/ic_pref_vibration"
+					android:text="@string/haptic_feedback_follow_system" />
 			</LinearLayout>
 			<LinearLayout
 				android:id="@+id/appearance"
@@ -66,139 +225,151 @@
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/orientation"
+					android:drawableLeft="@drawable/ic_pref_orientation"
+					android:drawableStart="@drawable/ic_pref_orientation"
 					android:text="@string/orientation_portrait" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/darken_background"
+					android:drawableLeft="@drawable/ic_pref_brightness"
+					android:drawableStart="@drawable/ic_pref_brightness"
 					android:text="@string/darken_background_no" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/blur_background"
+					android:drawableLeft="@drawable/ic_pref_blur"
+					android:drawableStart="@drawable/ic_pref_blur"
 					android:text="@string/background_blur_radius_none" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/blur_menu"
+					android:drawableLeft="@drawable/ic_pref_blur"
+					android:drawableStart="@drawable/ic_pref_blur"
 					android:text="@string/blur_menu_yes" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/animate_in_out"
+					android:drawableLeft="@drawable/ic_pref_animation"
+					android:drawableStart="@drawable/ic_pref_animation"
 					android:text="@string/animate_in_out_yes" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/immersive_mode"
+					android:drawableLeft="@drawable/ic_pref_fullscreen"
+					android:drawableStart="@drawable/ic_pref_fullscreen"
 					android:text="@string/immersive_mode_disabled" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/Preference"
 					android:id="@+id/icon_pack"
+					android:drawableLeft="@drawable/ic_pref_icons"
+					android:drawableStart="@drawable/ic_pref_icons"
 					android:text="@string/icon_pack_default" />
 			</LinearLayout>
 			<LinearLayout
-				android:id="@+id/pie_menu"
+				android:id="@+id/drawer_search"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
 				android:visibility="gone"
 				android:orientation="vertical">
-				<de.markusfisch.android.pielauncher.widget.PreferenceView
-					style="@style/PreferenceWithSeparator"
-					android:id="@+id/dead_zone"
-					android:text="@string/dead_zone_top_bottom" />
-				<de.markusfisch.android.pielauncher.widget.PreferenceView
-					style="@style/PreferenceWithSeparator"
-					android:id="@+id/expand_panel_in_dead_zone"
-					android:text="@string/expand_panel_in_dead_zone_yes" />
-				<de.markusfisch.android.pielauncher.widget.PreferenceView
-					style="@style/PreferenceWithSeparator"
-					android:id="@+id/split_pie_menu"
-					android:text="@string/split_pie_menu" />
-				<de.markusfisch.android.pielauncher.widget.PreferenceView
-					style="@style/PreferenceWithSeparator"
-					android:id="@+id/circle_swaps_menus"
-					android:text="@string/circle_swaps_menus" />
-				<de.markusfisch.android.pielauncher.widget.PreferenceView
-					style="@style/PreferenceWithSeparator"
-					android:id="@+id/additional_touch_menu"
-					android:text="@string/additional_touch_menu" />
-				<de.markusfisch.android.pielauncher.widget.PreferenceView
-					style="@style/Preference"
-					android:id="@+id/haptic_feedback"
-					android:text="@string/haptic_feedback_follow_system" />
-			</LinearLayout>
-			<LinearLayout
-				android:id="@+id/app_drawer"
-				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				android:visibility="gone"
-				android:orientation="vertical">
+				<TextView
+					style="@style/PreferenceSectionLabel"
+					android:text="@string/category_app_drawer" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/home_button_opens_drawer"
+					android:drawableLeft="@drawable/ic_pref_home"
+					android:drawableStart="@drawable/ic_pref_home"
 					android:text="@string/home_button_opens_drawer_yes" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/open_list_with"
+					android:drawableLeft="@drawable/ic_pref_touch"
+					android:drawableStart="@drawable/ic_pref_touch"
 					android:text="@string/open_list_with_tap" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/list_animation_appearance"
+					android:drawableLeft="@drawable/ic_pref_animation"
+					android:drawableStart="@drawable/ic_pref_animation"
 					android:text="@string/list_animation_appearance_slide" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/app_sorting"
+					android:drawableLeft="@drawable/ic_pref_sort"
+					android:drawableStart="@drawable/ic_pref_sort"
 					android:text="@string/app_sorting_alphabetical" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/show_app_names"
+					android:drawableLeft="@drawable/ic_pref_label"
+					android:drawableStart="@drawable/ic_pref_label"
 					android:text="@string/show_app_names_always" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/exclude_pie"
+					android:drawableLeft="@drawable/ic_pref_filter"
+					android:drawableStart="@drawable/ic_pref_filter"
 					android:text="@string/exclude_pie_no" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/icon_press"
+					android:drawableLeft="@drawable/ic_pref_touch_hold"
+					android:drawableStart="@drawable/ic_pref_touch_hold"
 					android:text="@string/icon_press_default" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/show_app_shortcuts"
+					android:drawableLeft="@drawable/ic_pref_shortcuts"
+					android:drawableStart="@drawable/ic_pref_shortcuts"
 					android:text="@string/show_app_shortcuts_yes" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/Preference"
 					android:id="@+id/hidden_apps"
+					android:drawableLeft="@drawable/ic_hide"
+					android:drawableStart="@drawable/ic_hide"
 					android:text="@string/show_hidden_apps" />
-			</LinearLayout>
-			<LinearLayout
-				android:id="@+id/search"
-				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				android:visibility="gone"
-				android:orientation="vertical">
+				<TextView
+					style="@style/PreferenceSectionLabel"
+					android:text="@string/category_search" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/display_keyboard"
+					android:drawableLeft="@drawable/ic_pref_keyboard"
+					android:drawableStart="@drawable/ic_pref_keyboard"
 					android:text="@string/display_keyboard_yes" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/space_action"
+					android:drawableLeft="@drawable/ic_pref_spacebar"
+					android:drawableStart="@drawable/ic_pref_spacebar"
 					android:text="@string/space_action_move_selection" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/auto_launch_matching"
+					android:drawableLeft="@drawable/ic_launch_first"
+					android:drawableStart="@drawable/ic_launch_first"
 					android:text="@string/auto_launch_matching_no" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/remember_search_picks"
+					android:drawableLeft="@drawable/ic_pref_history"
+					android:drawableStart="@drawable/ic_pref_history"
 					android:text="@string/remember_search_picks_no" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/search_strictness"
+					android:drawableLeft="@drawable/ic_search"
+					android:drawableStart="@drawable/ic_search"
 					android:text="@string/search_strictness_hamming" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/Preference"
 					android:id="@+id/search_parameter"
+					android:drawableLeft="@drawable/ic_info"
+					android:drawableStart="@drawable/ic_info"
 					android:text="@string/search_parameter_app_label" />
 			</LinearLayout>
 			<LinearLayout
-				android:id="@+id/advanced"
+				android:id="@+id/general"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
 				android:visibility="gone"
@@ -206,11 +377,21 @@
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
 					android:id="@+id/use_light_dialogs"
+					android:drawableLeft="@drawable/ic_pref_contrast"
+					android:drawableStart="@drawable/ic_pref_contrast"
 					android:text="@string/use_light_dialogs_no" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
-					style="@style/Preference"
+					style="@style/PreferenceWithSeparator"
 					android:id="@+id/force_relaunch"
+					android:drawableLeft="@drawable/ic_pref_refresh"
+					android:drawableStart="@drawable/ic_pref_refresh"
 					android:text="@string/force_relaunch_no" />
+				<TextView
+					style="@style/Preference"
+					android:id="@+id/app_version_info"
+					android:drawableLeft="@drawable/ic_info"
+					android:drawableStart="@drawable/ic_info"
+					android:text="@string/app_version_title" />
 			</LinearLayout>
 			<Button
 				style="@style/Button"

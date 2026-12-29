@@ -11,6 +11,7 @@ import android.os.Looper;
 import android.text.Html;
 import android.text.Spanned;
 import android.text.TextUtils;
+import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.Window;
 import android.widget.TextView;
@@ -21,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
+import de.markusfisch.android.pielauncher.BuildConfig;
 import de.markusfisch.android.pielauncher.R;
 import de.markusfisch.android.pielauncher.app.PieLauncherApp;
 import de.markusfisch.android.pielauncher.graphics.BackgroundBlur;
@@ -29,6 +31,7 @@ import de.markusfisch.android.pielauncher.os.BatteryOptimization;
 import de.markusfisch.android.pielauncher.os.DefaultLauncher;
 import de.markusfisch.android.pielauncher.preference.Preferences;
 import de.markusfisch.android.pielauncher.view.SystemBars;
+import de.markusfisch.android.pielauncher.widget.AppPieView;
 import de.markusfisch.android.pielauncher.widget.OptionsDialog;
 import de.markusfisch.android.pielauncher.widget.ScrollWithListenerView;
 
@@ -36,35 +39,42 @@ public class PreferencesActivity extends Activity {
 	private static final String WELCOME = "welcome";
 	private static final String SECTION = "section";
 	private static final Section[] SECTIONS = {
+			new Section(R.id.section_clock,
+					R.id.clock,
+					R.string.category_clock,
+					R.string.show_home_clock,
+					R.string.home_clock_size,
+					R.string.show_home_clock_seconds),
+			new Section(R.id.section_bedside,
+					R.id.bedside,
+					R.string.category_bedside,
+					R.string.bedside_clock_mode,
+					R.string.bedside_rotation,
+					R.string.home_clock_style),
+			new Section(R.id.section_pie_menu,
+					R.id.pie_menu,
+					R.string.category_pie_menu,
+					R.string.pie_radius,
+					R.string.dead_zone,
+					R.string.haptic_feedback),
 			new Section(R.id.section_appearance,
 					R.id.appearance,
 					R.string.category_appearance,
 					R.string.orientation,
 					R.string.darken_background,
 					R.string.icon_pack),
-			new Section(R.id.section_pie_menu,
-					R.id.pie_menu,
-					R.string.category_pie_menu,
-					R.string.dead_zone,
-					R.string.circle_swaps_menus,
-					R.string.haptic_feedback),
-			new Section(R.id.section_app_drawer,
-					R.id.app_drawer,
-					R.string.category_app_drawer,
+			new Section(R.id.section_drawer_search,
+					R.id.drawer_search,
+					R.string.category_drawer_search,
 					R.string.app_sorting,
 					R.string.show_app_names,
-					R.string.hidden_apps),
-			new Section(R.id.section_search,
-					R.id.search,
-					R.string.category_search,
-					R.string.search_strictness,
-					R.string.search_parameter,
-					R.string.display_keyboard),
-			new Section(R.id.section_advanced,
-					R.id.advanced,
-					R.string.category_advanced,
+					R.string.search_strictness),
+			new Section(R.id.section_general,
+					R.id.general,
+					R.string.category_general,
 					R.string.use_light_dialogs,
-					R.string.force_relaunch),
+					R.string.force_relaunch,
+					R.string.app_version_title),
 	};
 
 	private final Handler handler = new Handler(Looper.getMainLooper());
@@ -250,6 +260,88 @@ public class PreferencesActivity extends Activity {
 	}
 
 	private void initPreferences() {
+		initPreference(R.id.show_home_clock,
+				R.string.show_home_clock,
+				() -> getYesNoOptions(
+						R.string.show_home_clock_yes,
+						R.string.show_home_clock_no),
+				prefs::showHomeClock,
+				prefs::setShowHomeClock);
+		initPreference(R.id.home_clock_size,
+				R.string.home_clock_size,
+				PreferencesActivity::getHomeClockSizeOptions,
+				prefs::getHomeClockSize,
+				prefs::setHomeClockSize);
+		initPreference(R.id.show_home_clock_seconds,
+				R.string.show_home_clock_seconds,
+				() -> getYesNoOptions(
+						R.string.show_home_clock_seconds_yes,
+						R.string.show_home_clock_seconds_no),
+				prefs::showHomeClockSeconds,
+				prefs::setShowHomeClockSeconds);
+		initPreference(R.id.home_clock_style,
+				R.string.home_clock_style,
+				PreferencesActivity::getHomeClockStyleOptions,
+				prefs::getHomeClockStyle,
+				prefs::setHomeClockStyle);
+		initPreference(R.id.show_home_clock_date,
+				R.string.show_home_clock_date,
+				() -> getYesNoOptions(
+						R.string.show_home_clock_date_yes,
+						R.string.show_home_clock_date_no),
+				prefs::showHomeClockDate,
+				prefs::setShowHomeClockDate);
+		initPreference(R.id.home_clock_alignment,
+				R.string.home_clock_alignment,
+				PreferencesActivity::getHomeClockAlignmentOptions,
+				prefs::getHomeClockAlignment,
+				prefs::setHomeClockAlignment);
+		initPreference(R.id.bedside_clock_mode,
+				R.string.bedside_clock_mode,
+				() -> getYesNoOptions(
+						R.string.bedside_clock_mode_yes,
+						R.string.bedside_clock_mode_no),
+				prefs::bedsideClockMode,
+				(value) -> {
+					prefs.setBedsideClockMode(value);
+					if (value) {
+						prefs.setShowHomeClock(true);
+					}
+				});
+		initPreference(R.id.bedside_rotation,
+				R.string.bedside_rotation,
+				PreferencesActivity::getBedsideRotationOptions,
+				prefs::getBedsideRotation,
+				prefs::setBedsideRotation);
+		initPreference(R.id.bedside_show_seconds,
+				R.string.show_home_clock_seconds,
+				() -> getYesNoOptions(
+						R.string.show_home_clock_seconds_yes,
+						R.string.show_home_clock_seconds_no),
+				prefs::showHomeClockSeconds,
+				prefs::setShowHomeClockSeconds);
+		initPreference(R.id.bedside_clock_style,
+				R.string.home_clock_style,
+				PreferencesActivity::getHomeClockStyleOptions,
+				prefs::getHomeClockStyle,
+				prefs::setHomeClockStyle);
+		initPreference(R.id.bedside_show_date,
+				R.string.show_home_clock_date,
+				() -> getYesNoOptions(
+						R.string.show_home_clock_date_yes,
+						R.string.show_home_clock_date_no),
+				prefs::showHomeClockDate,
+				prefs::setShowHomeClockDate);
+		initPreference(R.id.pie_radius,
+				R.string.pie_radius,
+				PreferencesActivity::getPieRadiusOptions,
+				this::getPieRadiusSegment,
+				this::setPieRadiusSegment);
+		initPreference(R.id.pie_icon_scale,
+				R.string.pie_icon_scale,
+				PreferencesActivity::getPieIconScaleOptions,
+				this::getPieIconScaleSegment,
+				this::setPieIconScaleSegment);
 		initPreference(R.id.orientation,
 				R.string.orientation,
 				PreferencesActivity::getOrientationOptions,
@@ -452,6 +544,13 @@ public class PreferencesActivity extends Activity {
 						R.string.force_relaunch_no),
 				prefs::forceRelaunch,
 				prefs::setForceRelaunch);
+		TextView versionView = findViewById(R.id.app_version_info);
+		versionView.setText(getLabelAndValue(
+				this,
+				R.string.app_version_title,
+				getString(R.string.app_version_summary,
+						BuildConfig.VERSION_NAME,
+						BuildConfig.VERSION_CODE)));
 	}
 
 	private <T, G> void initPreference(
@@ -606,9 +705,93 @@ public class PreferencesActivity extends Activity {
 				R.string.darken_background_no);
 		map.put(Preferences.DARKEN_BACKGROUND_LIGHT,
 				R.string.darken_background_light);
+		map.put(Preferences.DARKEN_BACKGROUND_MEDIUM,
+				R.string.darken_background_medium);
 		map.put(Preferences.DARKEN_BACKGROUND_HEAVY,
 				R.string.darken_background_yes);
 		return map;
+	}
+
+	private static Map<Integer, Integer> getHomeClockSizeOptions() {
+		Map<Integer, Integer> map = new LinkedHashMap<>();
+		map.put(Preferences.CLOCK_SIZE_MEDIUM,
+				R.string.home_clock_size_medium);
+		map.put(Preferences.CLOCK_SIZE_LARGE,
+				R.string.home_clock_size_large);
+		map.put(Preferences.CLOCK_SIZE_GIANT,
+				R.string.home_clock_size_giant);
+		return map;
+	}
+
+	private static Map<Integer, Integer> getHomeClockStyleOptions() {
+		Map<Integer, Integer> map = new LinkedHashMap<>();
+		map.put(Preferences.CLOCK_STYLE_WHITE,
+				R.string.home_clock_style_white);
+		map.put(Preferences.CLOCK_STYLE_WHITE_BOLD,
+				R.string.home_clock_style_white_bold);
+		map.put(Preferences.CLOCK_STYLE_BLUE,
+				R.string.home_clock_style_blue);
+		map.put(Preferences.CLOCK_STYLE_TRANSLUCENT_GRAY,
+				R.string.home_clock_style_translucent_gray);
+		return map;
+	}
+
+	private static Map<Integer, Integer> getHomeClockAlignmentOptions() {
+		Map<Integer, Integer> map = new LinkedHashMap<>();
+		map.put(Preferences.CLOCK_ALIGN_CENTER,
+				R.string.home_clock_alignment_center);
+		map.put(Preferences.CLOCK_ALIGN_LEFT,
+				R.string.home_clock_alignment_left);
+		map.put(Preferences.CLOCK_ALIGN_RIGHT,
+				R.string.home_clock_alignment_right);
+		return map;
+	}
+
+	private static Map<Integer, Integer> getBedsideRotationOptions() {
+		Map<Integer, Integer> map = new LinkedHashMap<>();
+		map.put(Preferences.BEDSIDE_ROTATION_90,
+				R.string.bedside_rotation_90);
+		map.put(Preferences.BEDSIDE_ROTATION_270,
+				R.string.bedside_rotation_270);
+		return map;
+	}
+
+	private static Map<Integer, Integer> getPieRadiusOptions() {
+		Map<Integer, Integer> map = new LinkedHashMap<>();
+		map.put(0, R.string.pie_radius_small);
+		map.put(1, R.string.pie_radius_medium);
+		map.put(2, R.string.pie_radius_large);
+		return map;
+	}
+
+	private int getPieRadiusSegment() {
+		DisplayMetrics dm = getResources().getDisplayMetrics();
+		int[] presets = AppPieView.getRadiusPresets(dm);
+		int current = prefs.getRadius(true, presets[2]);
+		return AppPieView.getRadiusSegment(
+				current, presets[0], presets[1], presets[2]);
+	}
+
+	private void setPieRadiusSegment(int segment) {
+		DisplayMetrics dm = getResources().getDisplayMetrics();
+		int[] presets = AppPieView.getRadiusPresets(dm);
+		int index = Math.max(0, Math.min(2, segment));
+		prefs.setRadius(true, presets[index]);
+	}
+
+	private static Map<Integer, Integer> getPieIconScaleOptions() {
+		Map<Integer, Integer> map = new LinkedHashMap<>();
+		map.put(0, R.string.pie_icon_scale_normal);
+		map.put(1, R.string.pie_icon_scale_compact);
+		return map;
+	}
+
+	private int getPieIconScaleSegment() {
+		return prefs.getIconScale(true) < 1f ? 1 : 0;
+	}
+
+	private void setPieIconScaleSegment(int segment) {
+		prefs.setIconScale(true, segment == 1 ? 0.75f : 1f);
 	}
 
 	private static Map<Integer, Integer> getBackgroundBlurRadiusOptions() {

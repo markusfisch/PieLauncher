@@ -11,7 +11,7 @@
 	<string name="disable_battery_optimization"><big><font color="#ffffff">Desativar otimizações de bateria</font></big>\nEconomiza energia e faz com que este app de início funcione mais rápido</string>
 	<string name="make_default_launcher"><big><font color="#ffffff">Definir como app de início padrão</font></big>\nEvita o retorno ao seu app de início anterior</string>
 	<string name="category_appearance">Aparência</string>
-	<string name="category_pie_menu">Menu Pie</string>
+	<string name="category_pie_menu">Menu Circular</string>
 	<string name="category_search">Pesquisa</string>
 	<string name="orientation">Orientação</string>
 	<string name="orientation_portrait">Retrato (Padrão)</string>
@@ -20,6 +20,7 @@
 	<string name="darken_background">Escurecer plano de fundo</string>
 	<string name="darken_background_yes">Forte (Padrão)</string>
 	<string name="darken_background_light">Leve</string>
+	<string name="darken_background_medium">Médio</string>
 	<string name="darken_background_no">Nenhum</string>
 	<string name="blur_background">Desfocar plano de fundo</string>
 	<string name="background_blur_radius_medium">Médio</string>
@@ -147,4 +148,45 @@
 	<string name="activity_not_enabled">Atividade não ativada</string>
 	<string name="added_to_home_screen">%1$s adicionado</string>
 	<string name="removed_from_home_screen">%1$s removido</string>
+	<string name="category_clock">Relógio na Tela Inicial</string>
+	<string name="category_bedside">Modo Cabeceira</string>
+	<string name="category_drawer_search">Gaveta e Pesquisa</string>
+	<string name="category_general">Geral e Sistema</string>
+	<string name="show_home_clock">Relógio grande no topo</string>
+	<string name="show_home_clock_yes">Ativado (Padrão)</string>
+	<string name="show_home_clock_no">Desativado</string>
+	<string name="home_clock_size">Tamanho do relógio</string>
+	<string name="home_clock_size_medium">Médio</string>
+	<string name="home_clock_size_large">Grande (Padrão)</string>
+	<string name="home_clock_size_giant">Gigante (largura total)</string>
+	<string name="show_home_clock_seconds">Mostrar segundos</string>
+	<string name="show_home_clock_seconds_yes">Sim (HH:MM:SS)</string>
+	<string name="show_home_clock_seconds_no">Não (HH:MM, mais econômico)</string>
+	<string name="home_clock_style">Estilo e cor do relógio</string>
+	<string name="home_clock_style_white">Branco puro (Padrão)</string>
+	<string name="home_clock_style_white_bold">Branco negrito</string>
+	<string name="home_clock_style_blue">Azul (#0088FF)</string>
+	<string name="home_clock_style_translucent_gray">Cinza claro translúcido</string>
+	<string name="show_home_clock_date">Mostrar data abaixo da hora</string>
+	<string name="show_home_clock_date_yes">Sim (Padrão)</string>
+	<string name="show_home_clock_date_no">Não</string>
+	<string name="home_clock_alignment">Alinhamento do relógio</string>
+	<string name="home_clock_alignment_center">Centro (Padrão)</string>
+	<string name="home_clock_alignment_left">Esquerda</string>
+	<string name="home_clock_alignment_right">Direita</string>
+	<string name="bedside_clock_mode">Modo relógio de cabeceira</string>
+	<string name="bedside_clock_mode_yes">Ativado (tela cheia de lado)</string>
+	<string name="bedside_clock_mode_no">Desativado</string>
+	<string name="bedside_rotation">Direção na cabeceira</string>
+	<string name="bedside_rotation_90">90 graus (cabo à direita)</string>
+	<string name="bedside_rotation_270">270 graus (cabo à esquerda)</string>
+	<string name="app_version_title">Versão do app</string>
+	<string name="app_version_summary">Pie Launcher %1$s (%2$d)</string>
+	<string name="pie_radius">Tamanho do círculo (Raio)</string>
+	<string name="pie_radius_small">Pequeno</string>
+	<string name="pie_radius_medium">Médio</string>
+	<string name="pie_radius_large">Grande (Padrão)</string>
+	<string name="pie_icon_scale">Tamanho dos ícones no círculo</string>
+	<string name="pie_icon_scale_normal">Normal (Padrão)</string>
+	<string name="pie_icon_scale_compact">Compacto</string>
 </resources>
