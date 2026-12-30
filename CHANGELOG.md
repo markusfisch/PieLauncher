@@ -1,5 +1,12 @@
 # Change Log
 
+## Unreleased
+* Add support for up to six pie menus
+* Show numbers to switch menus with a second finger
+* Circling goes through all menus in both directions
+* An additional touch can go through all menus
+* Add an option to hide the menu numbers on the home screen
+
 ## 1.29.0
 * Add an option to show app shortcuts in search
 * Add an option to learn from search selections

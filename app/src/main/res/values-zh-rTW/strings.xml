@@ -1,6 +1,7 @@
 <resources>
 	<string name="app_name">Pie Launcher</string>
 	<string name="tip_loading">載入中…</string>
+	<string name="tip_empty_menu">輕觸 + 加入應用程式</string>
 	<string name="editor_unavailable_while_loading">請等待應用程式載入完成</string>
 	<string name="tip_drag_to_order">拖曳以排列，繞圈以變更順序</string>
 	<string name="tip_remove_icon">從圓餅選單移除圖示</string>
@@ -98,14 +99,18 @@
 	<string name="show_app_names_never">從不</string>
 	<string name="exclude_pie">在應用程式抽屜中隱藏主畫面圖示</string>
 	<string name="exclude_pie_yes">從主要選單隱藏</string>
-	<string name="exclude_pie_all">從兩個選單隱藏</string>
+	<string name="exclude_pie_all">從所有選單隱藏</string>
 	<string name="exclude_pie_no">否（預設）</string>
 	<string name="split_pie_menu">分開的上方／下方圓餅選單</string>
 	<string name="additional_touch_menu">額外觸碰時</string>
 	<string name="additional_touch_menu_default">旋轉選單（預設）</string>
 	<string name="circle_swaps_menus">繞圈切換選單</string>
+	<string name="show_menu_numbers">在主畫面顯示選單編號</string>
+	<string name="show_menu_numbers_yes">是（預設）</string>
+	<string name="show_menu_numbers_no">否</string>
 	<string name="alternate_menu_none">否（預設）</string>
 	<string name="alternate_menu_secondary">次要選單</string>
+	<string name="alternate_menu_flip_through">依序切換選單</string>
 	<string name="alternate_menu_all_apps">所有應用程式</string>
 	<string name="alternate_menu_last_used">最近使用的應用程式</string>
 	<string name="icon_press">長按</string>
@@ -129,8 +134,7 @@
 	<string name="save_menu_changes">儲存</string>
 	<string name="discard">捨棄</string>
 	<string name="add_to_pie_menu">加入圓餅選單</string>
-	<string name="add_to_primary_menu">加入主要選單</string>
-	<string name="add_to_secondary_menu">加入次要選單</string>
+	<string name="add_to_menu">加入選單 %1$d</string>
 	<string name="change_icon">變更圖示</string>
 	<string name="hidden_apps">已隱藏的應用程式</string>
 	<string name="hide_app">隱藏應用程式</string>

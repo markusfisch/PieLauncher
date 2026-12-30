@@ -131,10 +131,12 @@ public class AppSearch {
 			}
 			switch (prefs.excludePie()) {
 				case Preferences.EXCLUDE_PIE_ALL:
-					list.removeAll(new HashSet<>(repo.menuSecondary));
-					// Fall through.
+					for (MenuItems menu : repo.menus) {
+						list.removeAll(new HashSet<>(menu));
+					}
+					break;
 				case Preferences.EXCLUDE_PIE_PRIMARY:
-					list.removeAll(new HashSet<>(repo.menuPrimary));
+					list.removeAll(new HashSet<>(repo.menus.getPrimary()));
 					break;
 			}
 		} else {

@@ -1,6 +1,7 @@
 <resources>
 	<string name="app_name">Pie Launcher</string>
 	<string name="tip_loading">Cargando…</string>
+	<string name="tip_empty_menu">Pulsa + para añadir apps</string>
 	<string name="editor_unavailable_while_loading">Espera a que terminen de cargarse las aplicaciones</string>
 	<string name="tip_drag_to_order">Arrastra para organizar, haz círculos para cambiar el orden</string>
 	<string name="tip_remove_icon">Quitar el icono del menú Pie</string>
@@ -98,14 +99,18 @@
 	<string name="show_app_names_never">Nunca</string>
 	<string name="exclude_pie">Ocultar iconos de inicio en el cajón de aplicaciones</string>
 	<string name="exclude_pie_yes">Del menú principal</string>
-	<string name="exclude_pie_all">De ambos menús</string>
+	<string name="exclude_pie_all">De todos los menús</string>
 	<string name="exclude_pie_no">No (predeterminado)</string>
 	<string name="split_pie_menu">Menús Pie superior e inferior separados</string>
 	<string name="additional_touch_menu">Con un toque adicional</string>
 	<string name="additional_touch_menu_default">Gira el menú (predeterminado)</string>
 	<string name="circle_swaps_menus">Hacer círculos intercambia los menús</string>
+	<string name="show_menu_numbers">Números de menú en la pantalla de inicio</string>
+	<string name="show_menu_numbers_yes">Sí (predeterminado)</string>
+	<string name="show_menu_numbers_no">No</string>
 	<string name="alternate_menu_none">No (predeterminado)</string>
 	<string name="alternate_menu_secondary">Menú secundario</string>
+	<string name="alternate_menu_flip_through">Recorrer los menús</string>
 	<string name="alternate_menu_all_apps">Todas las apps</string>
 	<string name="alternate_menu_last_used">Últimas apps usadas</string>
 	<string name="icon_press">Pulsación larga</string>
@@ -129,8 +134,7 @@
 	<string name="save_menu_changes">Guardar</string>
 	<string name="discard">Descartar</string>
 	<string name="add_to_pie_menu">Añadir al menú Pie</string>
-	<string name="add_to_primary_menu">Añadir al menú principal</string>
-	<string name="add_to_secondary_menu">Añadir al menú secundario</string>
+	<string name="add_to_menu">Añadir al menú %1$d</string>
 	<string name="change_icon">Cambiar icono</string>
 	<string name="hidden_apps">Apps ocultas</string>
 	<string name="hide_app">Ocultar app</string>

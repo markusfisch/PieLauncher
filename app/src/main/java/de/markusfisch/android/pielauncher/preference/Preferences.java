@@ -12,6 +12,8 @@ import android.util.DisplayMetrics;
 import android.view.Display;
 import android.view.WindowManager;
 
+import de.markusfisch.android.pielauncher.content.Menus;
+
 public class Preferences {
 	public static final int DEAD_ZONE_NONE = 0;
 	public static final int DEAD_ZONE_TOP = 1;
@@ -64,9 +66,8 @@ public class Preferences {
 	private static final String RADIUS = "radius";
 	private static final String TWIST = "twist";
 	private static final String ICON_SCALE = "icon_scale";
-	private static final String SECONDARY_RADIUS = "secondary_radius";
-	private static final String SECONDARY_TWIST = "secondary_twist";
-	private static final String SECONDARY_ICON_SCALE = "secondary_icon_scale";
+	private static final String SECONDARY_PREFIX = "secondary_";
+	private static final String MENU_PREFIX = "menu_";
 	private static final String ORIENTATION = "orientation";
 	private static final String DARKEN_BACKGROUND = "darken_background_level";
 	private static final String BLUR_BACKGROUND_RADIUS = "background_blur_radius";
@@ -96,15 +97,12 @@ public class Preferences {
 	private static final String SPLIT_PIE_MENU = "split_pie_menu";
 	private static final String ADDITIONAL_TOUCH_MENU = "additional_touch_menu";
 	private static final String CIRCLE_SWAPS_MENUS = "circle_swaps";
+	private static final String SHOW_MENU_NUMBERS = "show_menu_numbers";
 
 	private final SharedPreferences preferences;
 	private final SystemSettings systemSettings;
 
 	private boolean skipSetup = false;
-	private float primaryTwist = 0f;
-	private float secondaryTwist = 0f;
-	private float primaryIconScale = 1f;
-	private float secondaryIconScale = 1f;
 	private int orientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
 	private int darkenBackground = DARKEN_BACKGROUND_HEAVY;
 	private int backgroundBlurRadius = 0;
@@ -134,6 +132,7 @@ public class Preferences {
 	private int splitPieMenu = ALTERNATE_MENU_NONE;
 	private int additionalTouchMenu = ALTERNATE_MENU_NONE;
 	private int circleSwapsMenus = ALTERNATE_MENU_NONE;
+	private boolean showMenuNumbers = true;
 
 	public Preferences(Context context) {
 		Context appContext = context.getApplicationContext();
@@ -151,11 +150,6 @@ public class Preferences {
 		initializeDynamicDefaults(highRefreshRate);
 
 		skipSetup = preferences.getBoolean(SKIP_SETUP, skipSetup);
-		primaryTwist = preferences.getFloat(TWIST, primaryTwist);
-		secondaryTwist = preferences.getFloat(SECONDARY_TWIST, primaryTwist);
-		primaryIconScale = preferences.getFloat(ICON_SCALE, primaryIconScale);
-		secondaryIconScale = preferences.getFloat(SECONDARY_ICON_SCALE,
-				primaryIconScale);
 		orientation = preferences.getInt(ORIENTATION, defaultOrientation);
 		darkenBackground = preferences.getInt(DARKEN_BACKGROUND,
 				darkenBackground);
@@ -203,6 +197,8 @@ public class Preferences {
 				additionalTouchMenu);
 		circleSwapsMenus = preferences.getInt(CIRCLE_SWAPS_MENUS,
 				circleSwapsMenus);
+		showMenuNumbers = preferences.getBoolean(SHOW_MENU_NUMBERS,
+				showMenuNumbers);
 	}
 
 	public boolean skipSetup() {
@@ -214,39 +210,42 @@ public class Preferences {
 		put(SKIP_SETUP, true).apply();
 	}
 
-	public int getRadius(boolean primary, int preset) {
-		return preferences.getInt(primary ? RADIUS : SECONDARY_RADIUS, preset);
+	public int getRadius(int menu, int preset) {
+		return preferences.getInt(getMenuKey(menu, RADIUS), preset);
 	}
 
-	public void setRadius(boolean primary, int radius) {
-		put(primary ? RADIUS : SECONDARY_RADIUS, radius).apply();
+	public void setRadius(int menu, int radius) {
+		put(getMenuKey(menu, RADIUS), radius).apply();
 	}
 
-	public float getTwist(boolean primary) {
-		return primary ? primaryTwist : secondaryTwist;
+	public float getTwist(int menu) {
+		return preferences.getFloat(getMenuKey(menu, TWIST),
+				preferences.getFloat(TWIST, 0f));
 	}
 
-	public void setTwist(boolean primary, float twist) {
-		if (primary) {
-			primaryTwist = twist;
-			put(TWIST, twist).apply();
-		} else {
-			secondaryTwist = twist;
-			put(SECONDARY_TWIST, secondaryTwist).apply();
-		}
+	public void setTwist(int menu, float twist) {
+		put(getMenuKey(menu, TWIST), twist).apply();
 	}
 
-	public float getIconScale(boolean primary) {
-		return primary ? primaryIconScale : secondaryIconScale;
+	public float getIconScale(int menu) {
+		return preferences.getFloat(getMenuKey(menu, ICON_SCALE),
+				preferences.getFloat(ICON_SCALE, 1f));
 	}
 
-	public void setIconScale(boolean primary, float iconScale) {
-		if (primary) {
-			primaryIconScale = iconScale;
-			put(ICON_SCALE, iconScale).apply();
-		} else {
-			secondaryIconScale = iconScale;
-			put(SECONDARY_ICON_SCALE, secondaryIconScale).apply();
+	public void setIconScale(int menu, float iconScale) {
+		put(getMenuKey(menu, ICON_SCALE), iconScale).apply();
+	}
+
+	// The first two names are from when there were only a primary and a
+	// secondary menu.
+	private static String getMenuKey(int menu, String key) {
+		switch (menu) {
+			case Menus.PRIMARY:
+				return key;
+			case Menus.SECONDARY:
+				return SECONDARY_PREFIX + key;
+			default:
+				return MENU_PREFIX + (menu + 1) + "_" + key;
 		}
 	}
 
@@ -484,6 +483,12 @@ public class Preferences {
 		put(SHOW_DRAWER_ON_HOME, showDrawerOnHome).apply();
 	}
 
+	public boolean usesSecondaryMenu() {
+		return splitPieMenu == ALTERNATE_MENU_SECONDARY ||
+				circleSwapsMenus == ALTERNATE_MENU_SECONDARY ||
+				additionalTouchMenu == ALTERNATE_MENU_SECONDARY;
+	}
+
 	public int splitPieMenu() {
 		return splitPieMenu;
 	}
@@ -509,6 +514,15 @@ public class Preferences {
 	public void setCircleSwapsMenus(int circleSwapsMenus) {
 		this.circleSwapsMenus = circleSwapsMenus;
 		put(CIRCLE_SWAPS_MENUS, circleSwapsMenus).apply();
+	}
+
+	public boolean showMenuNumbers() {
+		return showMenuNumbers;
+	}
+
+	public void setShowMenuNumbers(boolean showMenuNumbers) {
+		this.showMenuNumbers = showMenuNumbers;
+		put(SHOW_MENU_NUMBERS, showMenuNumbers).apply();
 	}
 
 	public float getAnimationDuration() {

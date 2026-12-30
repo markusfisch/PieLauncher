@@ -1,6 +1,7 @@
 <resources>
 	<string name="app_name">Pie 启动器</string>
 	<string name="tip_loading">正在加载</string>
+	<string name="tip_empty_menu">点按 + 添加应用</string>
 	<string name="editor_unavailable_while_loading">请等待应用加载完成</string>
 	<string name="tip_drag_to_order">拖动排列，圈选更改顺序</string>
 	<string name="tip_remove_icon">从饼状菜单中移除图标</string>
@@ -94,14 +95,18 @@
 	<string name="show_app_names_never">从不</string>
 	<string name="exclude_pie">隐藏主屏幕上的图标</string>
 	<string name="exclude_pie_yes">从主菜单</string>
-	<string name="exclude_pie_all">从两个菜单</string>
+	<string name="exclude_pie_all">从所有菜单</string>
 	<string name="exclude_pie_no">没有 (默认)</string>
 	<string name="split_pie_menu">上下独立饼状菜单</string>
 	<string name="additional_touch_menu">额外触摸时</string>
 	<string name="additional_touch_menu_default">旋转菜单（默认）</string>
 	<string name="circle_swaps_menus">画圈会切换菜单</string>
+	<string name="show_menu_numbers">在主屏幕显示菜单编号</string>
+	<string name="show_menu_numbers_yes">是 (默认)</string>
+	<string name="show_menu_numbers_no">否</string>
 	<string name="alternate_menu_none">否（默认）</string>
 	<string name="alternate_menu_secondary">次级菜单</string>
+	<string name="alternate_menu_flip_through">依次切换菜单</string>
 	<string name="alternate_menu_all_apps">所有应用</string>
 	<string name="alternate_menu_last_used">最近使用的应用</string>
 	<string name="icon_press">长按</string>
@@ -129,8 +134,7 @@
 	<string name="save_menu_changes">保存</string>
 	<string name="discard">放弃</string>
 	<string name="add_to_pie_menu">添加到菜单</string>
-	<string name="add_to_primary_menu">添加到主菜单</string>
-	<string name="add_to_secondary_menu">添加到次级菜单</string>
+	<string name="add_to_menu">添加到菜单 %1$d</string>
 	<string name="change_icon">更改图标</string>
 	<string name="hidden_apps">隐藏的应用程序</string>
 	<string name="hide_app">隐藏应用程序</string>

@@ -70,7 +70,9 @@ public class Database {
 	private static final String META = "meta";
 	private static final String META_KEY = "meta_key";
 	private static final String META_VALUE = "meta_value";
+	private static final String META_TRUE = "1";
 	private static final String FILES_MIGRATED = "files_migrated";
+	private static final String MENUS_MIGRATED = "menus_migrated";
 	private static final String HIDDEN_APPS_FILE = "hidden";
 	private static final String MAPPINGS_FILE = "mappings";
 	private static final String MAPPINGS_PREFIX = MAPPINGS_FILE + "-";
@@ -85,6 +87,7 @@ public class Database {
 		this.context = context.getApplicationContext();
 		openHelper = new OpenHelper(this.context);
 		execute(this::migrateFiles);
+		execute(this::migrateMenus);
 	}
 
 	public static boolean isMainThread() {
@@ -195,6 +198,15 @@ public class Database {
 			return null;
 		}
 		return match;
+	}
+
+	public void storeMenus(Menus menus) {
+		for (int i = 0; i < Menus.MAX_MENUS; ++i) {
+			// Clear menus that don't exist anymore.
+			storeMenu(Menus.getName(i), i < menus.size()
+					? menus.get(i)
+					: new MenuItems());
+		}
 	}
 
 	public void storeMenu(String name, List<Apps.AppIcon> icons) {
@@ -442,17 +454,37 @@ public class Database {
 		db.beginTransaction();
 		try {
 			// Menus were stored in files named like the menus.
-			migrateMenu(db, Apps.MENU_PRIMARY);
-			migrateMenu(db, Apps.MENU_SECONDARY);
+			migrateMenu(db, Menus.getName(Menus.PRIMARY));
+			migrateMenu(db, Menus.getName(Menus.SECONDARY));
 			migrateHiddenApps(db);
 			migrateIconMappings(db);
-			ContentValues values = new ContentValues();
-			values.put(META_KEY, FILES_MIGRATED);
-			values.put(META_VALUE, "1");
-			db.insertOrThrow(META, null, values);
+			setMetaValue(db, FILES_MIGRATED);
 			db.setTransactionSuccessful();
 		} catch (IOException e) {
 			// Retry the migration on the next process start.
+		} finally {
+			db.endTransaction();
+		}
+	}
+
+	// There always used to be a secondary menu, filled with some apps,
+	// even if it was never used. Remove it if no setting makes use of it.
+	private void migrateMenus() {
+		SQLiteDatabase db = openHelper.getWritableDatabase();
+		if (!hasMetaValue(db, FILES_MIGRATED) ||
+				hasMetaValue(db, MENUS_MIGRATED)) {
+			return;
+		}
+		boolean keepSecondary = PieLauncherApp.getPrefs(context)
+				.usesSecondaryMenu();
+		db.beginTransaction();
+		try {
+			if (!keepSecondary) {
+				db.delete(MENU_ITEMS, MENU_NAME + "=?",
+						new String[]{Menus.getName(Menus.SECONDARY)});
+			}
+			setMetaValue(db, MENUS_MIGRATED);
+			db.setTransactionSuccessful();
 		} finally {
 			db.endTransaction();
 		}
@@ -565,6 +597,13 @@ public class Database {
 		} finally {
 			cursor.close();
 		}
+	}
+
+	private static void setMetaValue(SQLiteDatabase db, String key) {
+		ContentValues values = new ContentValues();
+		values.put(META_KEY, key);
+		values.put(META_VALUE, META_TRUE);
+		db.insertOrThrow(META, null, values);
 	}
 
 	private static boolean hasMetaValue(SQLiteDatabase db, String key) {

@@ -1,6 +1,7 @@
 <resources>
 	<string name="app_name">Pie Launcher</string>
 	<string name="tip_loading">Loading…</string>
+	<string name="tip_empty_menu">Tap + to add apps</string>
 	<string name="editor_unavailable_while_loading">Please wait until apps have finished loading</string>
 	<string name="tip_drag_to_order">Drag to arrange, circle to change order</string>
 	<string name="tip_remove_icon">Remove icon from pie menu</string>
@@ -98,14 +99,18 @@
 	<string name="show_app_names_never">Never</string>
 	<string name="exclude_pie">Hide home icons from app drawer</string>
 	<string name="exclude_pie_yes">From primary menu</string>
-	<string name="exclude_pie_all">From both menus</string>
+	<string name="exclude_pie_all">From all menus</string>
 	<string name="exclude_pie_no">No (Default)</string>
 	<string name="split_pie_menu">Separate top/bottom pie menus</string>
 	<string name="additional_touch_menu">On additional touch</string>
 	<string name="additional_touch_menu_default">Rotates menu (Default)</string>
 	<string name="circle_swaps_menus">Circling swaps menus</string>
+	<string name="show_menu_numbers">Menu numbers on home screen</string>
+	<string name="show_menu_numbers_yes">Yes (Default)</string>
+	<string name="show_menu_numbers_no">No</string>
 	<string name="alternate_menu_none">No (Default)</string>
 	<string name="alternate_menu_secondary">Secondary menu</string>
+	<string name="alternate_menu_flip_through">Flip through menus</string>
 	<string name="alternate_menu_all_apps">All apps</string>
 	<string name="alternate_menu_last_used">Last used apps</string>
 	<string name="icon_press">Long press</string>
@@ -129,8 +134,7 @@
 	<string name="save_menu_changes">Save</string>
 	<string name="discard">Discard</string>
 	<string name="add_to_pie_menu">Add to pie menu</string>
-	<string name="add_to_primary_menu">Add to primary menu</string>
-	<string name="add_to_secondary_menu">Add to secondary menu</string>
+	<string name="add_to_menu">Add to menu %1$d</string>
 	<string name="change_icon">Change icon</string>
 	<string name="hidden_apps">Hidden apps</string>
 	<string name="hide_app">Hide app</string>

@@ -8,6 +8,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
+import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Point;
@@ -19,6 +20,8 @@ import android.graphics.RenderNode;
 import android.graphics.Shader;
 import android.os.Build;
 import android.os.SystemClock;
+import android.text.Layout;
+import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.util.AttributeSet;
@@ -47,6 +50,8 @@ import de.markusfisch.android.pielauncher.content.AppLauncher;
 import de.markusfisch.android.pielauncher.content.AppSearch;
 import de.markusfisch.android.pielauncher.content.Apps;
 import de.markusfisch.android.pielauncher.content.Database;
+import de.markusfisch.android.pielauncher.content.MenuItems;
+import de.markusfisch.android.pielauncher.content.Menus;
 import de.markusfisch.android.pielauncher.graphics.BackgroundBlur;
 import de.markusfisch.android.pielauncher.graphics.CanvasPieMenu;
 import de.markusfisch.android.pielauncher.graphics.Converter;
@@ -80,6 +85,15 @@ public class AppPieView extends View {
 	private static final int MODE_PIE = 0;
 	private static final int MODE_LIST = 1;
 	private static final int MODE_EDIT = 2;
+	// Icons are centered on the radius and at most .8 of it wide.
+	private static final float PIE_REACH = 1.4f;
+	// Time to hold an icon over a number before its menu opens.
+	private static final long OPEN_MENU_DELAY = 400L;
+	// Timing of the numbers sliding in, in units of the animation duration.
+	private static final float CHIP_DELAY = .5f;
+	private static final float CHIP_STAGGER = .1f;
+	private static final float CHIP_SLIDE = .75f;
+	private static final float UNAVAILABLE_CHIP_ALPHA = .4f;
 	private static final int MAX_VISIBLE_APP_SHORTCUTS = 4;
 	private static final int ICON_OPTION_ADD = 0;
 	private static final int ICON_OPTION_INFO = 1;
@@ -87,23 +101,16 @@ public class AppPieView extends View {
 	private static final int ICON_OPTION_CHANGE_ICON = 3;
 
 	private final CanvasPieMenu<Apps.AppIcon> pieMenu = new CanvasPieMenu<>();
-	private final ArrayList<Apps.AppIcon> menuPrimary =
-			PieLauncherApp.apps.menuPrimary;
-	private final ArrayList<Apps.AppIcon> menuSecondary =
-			PieLauncherApp.apps.menuSecondary;
+	private final Menus menus = PieLauncherApp.apps.menus;
 	private final Fade fadePie = new Fade();
 	private final Fade fadeList = new Fade();
 	private final Fade fadeEdit = new Fade();
 	private final ArrayList<Apps.AppIcon> backup = new ArrayList<>();
-	// State of both menus when the editor was opened to be able to
+	// State of all menus when the editor was opened to be able to
 	// discard all changes of an editing session.
-	private final ArrayList<Apps.AppIcon> sessionPrimary = new ArrayList<>();
-	private final ArrayList<Apps.AppIcon> sessionSecondary =
-			new ArrayList<>();
+	private final ArrayList<MenuState> session = new ArrayList<>();
 	// Geometry of the menu that is currently shown.
 	private final PieGeometry geometry = new PieGeometry();
-	private final PieGeometry sessionPrimaryGeometry = new PieGeometry();
-	private final PieGeometry sessionSecondaryGeometry = new PieGeometry();
 	private final ArrayList<Apps.AppIcon> ungrabbedIcons = new ArrayList<>();
 	private final HashMap<Apps.AppIcon, List<Apps.AppIcon>> appShortcutsCache =
 			new HashMap<>();
@@ -111,6 +118,10 @@ public class AppPieView extends View {
 	private final Paint paintList = new Paint(Paint.FILTER_BITMAP_FLAG);
 	private final Paint paintDropZone = new Paint(Paint.ANTI_ALIAS_FLAG);
 	private final Paint paintPressed = new Paint(Paint.ANTI_ALIAS_FLAG);
+	private final Paint paintChip = new Paint(Paint.ANTI_ALIAS_FLAG);
+	private final Paint paintDashed = new Paint(Paint.ANTI_ALIAS_FLAG);
+	private final TextPaint paintChipText = new TextPaint(
+			Paint.ANTI_ALIAS_FLAG);
 	private final Paint paintAction = new Paint(Paint.FILTER_BITMAP_FLAG);
 	private final Paint paintAppShortcuts = new Paint(Paint.ANTI_ALIAS_FLAG);
 	private final Paint paintAppShortcutsThumb =
@@ -159,6 +170,7 @@ public class AppPieView extends View {
 	private final Bitmap iconPreferences;
 	private final Bitmap iconLaunchFirst;
 	private final String loadingTip;
+	private final String emptyMenuTip;
 	private final String dragToOrderTip;
 	private final String removeIconTip;
 	private final String editAppTip;
@@ -192,6 +204,16 @@ public class AppPieView extends View {
 	private final float textHeight;
 	private final float textOffset;
 	private final float touchSlopSq;
+	private final float chipTextOffset;
+	private final int chipRadius;
+	private final int chipExtent;
+	private final int chipStep;
+	private final int chipReach;
+	private final int chipMargin;
+	private final int chipColor;
+	private final int activeChipColor;
+	private final int chipTextColor;
+	private final int activeChipTextColor;
 
 	private Window window;
 	private RenderNode pieRenderNode;
@@ -200,6 +222,8 @@ public class AppPieView extends View {
 	private int viewWidth;
 	private int viewHeight;
 	private int controlsPadding;
+	private int editorCenterX;
+	private int editorCenterY;
 	private int actionSize;
 	private int actionSizeSq;
 	private int deadZoneTop;
@@ -226,9 +250,29 @@ public class AppPieView extends View {
 	private int appShortcutsScrollY;
 	private int maxAppShortcutsScrollY;
 	private int mode = MODE_PIE;
+	// Destination chosen with + in the editor, until the list closes.
+	private int pendingMenuIndex = -1;
 	private ListListener listListener;
 	private List<Apps.AppIcon> appList;
 	private Rect highlightedAction;
+	// The row of numbers to switch menus in the editor. Kept separately
+	// because the menus may change while the editor fades out.
+	private int chipCount;
+	private int activeChip;
+	private boolean showAddChip;
+	private int pressedChip = -1;
+	// True if the row is on the opposite side because the pie menu would
+	// cover it.
+	private boolean chipsAtStart;
+	private long chipsShownAt;
+	// Number the grabbed icon is held over.
+	private int hoveredChip = -1;
+	private long hoveredChipAt;
+	// Menu the grabbed icon was taken from and its icons at that time,
+	// set once the icon was dragged into another menu.
+	private MenuItems originMenu;
+	private final ArrayList<Apps.AppIcon> originBackup = new ArrayList<>();
+	private StaticLayout emptyMenuLayout;
 	private Apps.AppIcon grabbedIcon;
 	private Apps.AppIcon touchedIcon;
 	private Apps.AppIcon highlightedIcon;
@@ -245,7 +289,6 @@ public class AppPieView extends View {
 	private Bitmap iconChangeTwist;
 	private Bitmap iconChangeIconScale;
 	private Bitmap iconChangeRadius;
-	private Bitmap iconSplitPie;
 	private boolean neverDropped = false;
 	private boolean appListIsFiltered = false;
 	private long appShortcutsExpandFrom;
@@ -273,7 +316,7 @@ public class AppPieView extends View {
 		dp = dm.density;
 		float sp = dm.scaledDensity;
 
-		pieMenu.icons = menuPrimary;
+		pieMenu.icons = menus.getPrimary();
 		pieMenu.onCircle(this::onCircle);
 
 		controlsPadding = Math.round(80f * dp);
@@ -291,6 +334,7 @@ public class AppPieView extends View {
 		iconOptionsMinWidth = Math.round(160f * dp);
 
 		loadingTip = context.getString(R.string.tip_loading);
+		emptyMenuTip = context.getString(R.string.tip_empty_menu);
 		dragToOrderTip = context.getString(R.string.tip_drag_to_order);
 		removeIconTip = context.getString(R.string.tip_remove_icon);
 		editAppTip = context.getString(R.string.change_icon);
@@ -310,6 +354,30 @@ public class AppPieView extends View {
 		paintText.setTextSize(14f * sp);
 		textHeight = paintText.descent() - paintText.ascent();
 		textOffset = (textHeight / 2) - paintText.descent();
+
+		chipRadius = Math.round(13.5f * dp);
+		// The space a number takes up is larger than its circle so it's
+		// easy to hit.
+		chipExtent = Math.round(20f * dp);
+		chipStep = Math.round(40f * dp);
+		// The numbers are close together, but there's space above and below
+		// the row (or next to it in landscape orientation).
+		chipReach = Math.round(28f * dp);
+		chipMargin = Math.round(8f * dp);
+		chipColor = res.getColor(R.color.bg_drop_zone);
+		activeChipColor = res.getColor(R.color.bg_button);
+		chipTextColor = res.getColor(R.color.text_color);
+		activeChipTextColor = res.getColor(R.color.button_text);
+		paintChipText.setTextAlign(Paint.Align.CENTER);
+		paintChipText.setTextSize(11.5f * sp);
+		chipTextOffset = -(paintChipText.ascent() +
+				paintChipText.descent()) / 2;
+		paintDashed.setColor(chipTextColor);
+		paintDashed.setStyle(Paint.Style.STROKE);
+		paintDashed.setStrokeWidth(1.5f * dp);
+		paintDashed.setPathEffect(new DashPathEffect(
+				new float[]{4f * dp, 4f * dp}, 0));
+
 		translucentBackgroundColor = res.getColor(R.color.bg_ui);
 
 		paintAppShortcuts.setColor(res.getColor(R.color.bg_app_shortcuts));
@@ -419,6 +487,7 @@ public class AppPieView extends View {
 	}
 
 	public void hideList() {
+		pendingMenuIndex = -1;
 		dismissIconOptions();
 		if (mode == MODE_EDIT) {
 			endEditMode();
@@ -478,17 +547,19 @@ public class AppPieView extends View {
 			cancelTouch.run();
 		}
 		if (mode == MODE_EDIT) {
-			rollback();
+			if (grabbedIcon != null) {
+				rollback();
+			}
 			storeMenu();
 			fadeEdit.fadeOut();
 			mode = MODE_PIE;
 			PieLauncherApp.apps.endMenuEdit(getContext());
 		}
 		backup.clear();
-		clearSession();
+		session.clear();
 		ungrabbedIcons.clear();
 		releaseIcon();
-		setMenu(menuPrimary);
+		setMenu(menus.getPrimary());
 		outgoingPieIcons.clear();
 		launchingIcon = null;
 		touchedIcon = null;
@@ -537,28 +608,46 @@ public class AppPieView extends View {
 		if (mode != MODE_EDIT) {
 			return false;
 		}
-		boolean primary = isPrimaryMenu();
-		PieGeometry other = new PieGeometry();
-		other.load(!primary);
-		return !menuPrimary.equals(sessionPrimary) ||
-				!menuSecondary.equals(sessionSecondary) ||
-				!(primary ? sessionPrimaryGeometry : sessionSecondaryGeometry)
-						.equals(geometry) ||
-				!(primary ? sessionSecondaryGeometry : sessionPrimaryGeometry)
-						.equals(other) ||
-				prefs.openListWith() != sessionOpenListWith;
+		if (prefs.openListWith() != sessionOpenListWith) {
+			return true;
+		}
+		for (int i = session.size(), l = menus.size(); i < l; ++i) {
+			if (!menus.get(i).isEmpty()) {
+				return true;
+			}
+		}
+		int current = getGeometryIndex();
+		for (int i = session.size(); i-- > 0; ) {
+			MenuState state = session.get(i);
+			// Changes to the current geometry aren't stored yet.
+			PieGeometry menuGeometry = geometry;
+			if (i != current) {
+				menuGeometry = new PieGeometry();
+				menuGeometry.load(i);
+			}
+			if (!menus.get(i).equals(state.icons) ||
+					!menuGeometry.equals(state.geometry)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public void cancelEditMode() {
 		if (mode != MODE_EDIT) {
 			return;
 		}
-		menuPrimary.clear();
-		menuPrimary.addAll(sessionPrimary);
-		menuSecondary.clear();
-		menuSecondary.addAll(sessionSecondary);
-		sessionPrimaryGeometry.store(true);
-		sessionSecondaryGeometry.store(false);
+		for (int i = session.size(); i-- > 0; ) {
+			MenuState state = session.get(i);
+			MenuItems menu = menus.get(i);
+			menu.clear();
+			menu.addAll(state.icons);
+			state.geometry.store(i);
+		}
+		menus.truncate(session.size());
+		if (menus.indexOf(pieMenu.icons) < 0) {
+			setMenu(menus.getPrimary());
+		}
 		if (prefs.openListWith() != sessionOpenListWith) {
 			prefs.setOpenListWith(sessionOpenListWith);
 		}
@@ -570,12 +659,21 @@ public class AppPieView extends View {
 	}
 
 	public void endEditMode() {
+		endEditMode(false);
+	}
+
+	private void endEditMode(boolean keepEmptyMenus) {
 		if (mode != MODE_EDIT) {
 			return;
 		}
 		storeMenu();
+		if (keepEmptyMenus) {
+			pendingMenuIndex = menus.indexOf(pieMenu.icons);
+		} else {
+			removeEmptyMenus();
+		}
 		backup.clear();
-		clearSession();
+		session.clear();
 		ungrabbedIcons.clear();
 		releaseIcon();
 		fadeOutMode();
@@ -597,6 +695,9 @@ public class AppPieView extends View {
 		super.onLayout(changed, left, top, right, bottom);
 		if (changed) {
 			layoutView(right - left, bottom - top);
+		} else if (viewWidth > 0) {
+			// The padding may have changed.
+			layoutEditorControls();
 		}
 	}
 
@@ -704,6 +805,7 @@ public class AppPieView extends View {
 			private int primaryId;
 			private int pointerCount;
 			private boolean additionalTouchMenu;
+			private boolean menuChipTouched;
 			private int spinId = -1;
 			private double spinAngleDown;
 			private double spinInitialTwist;
@@ -751,9 +853,17 @@ public class AppPieView extends View {
 						pointerCount = event.getPointerCount();
 						if (mode == MODE_PIE) {
 							cancelExpandPanel();
-							if (prefs.additionalTouchMenu() ==
+							if (pickMenuChip(event)) {
+								menuChipTouched = true;
+							} else if (prefs.additionalTouchMenu() ==
 									Preferences.ALTERNATE_MENU_NONE) {
 								startSpin(event);
+							} else if (prefs.additionalTouchMenu() ==
+									Preferences.ALTERNATE_MENU_SECONDARY) {
+								if (fadePie.isVisible()) {
+									additionalTouchMenu = true;
+									turnMenu(1);
+								}
 							} else if (fadePie.isVisible() && !additionalTouchMenu) {
 								additionalTouchMenu = true;
 								switchMenu(prefs.additionalTouchMenu(), 0);
@@ -786,6 +896,7 @@ public class AppPieView extends View {
 						}
 						pointerCount = 1;
 						additionalTouchMenu = false;
+						menuChipTouched = false;
 						addTouch(event);
 						long eventTime = event.getEventTime();
 						switch (mode) {
@@ -864,7 +975,7 @@ public class AppPieView extends View {
 							keepScrolling(event);
 							appShortcutsTouched = false;
 						}
-						if (mode == MODE_PIE && additionalTouchMenu &&
+						if (mode == MODE_PIE && isMenuSwitched() &&
 								event.getPointerId(0) != primaryId) {
 							fadeOutMode();
 							invalidate();
@@ -886,6 +997,10 @@ public class AppPieView extends View {
 							pressedIconOption = -1;
 						}
 						releaseIcon();
+						if (mode == MODE_EDIT) {
+							// The menu may have become empty.
+							updateMenuChips();
+						}
 						invalidate();
 						break;
 					default:
@@ -959,23 +1074,34 @@ public class AppPieView extends View {
 			}
 
 			private void openMenu(long eventTime) {
+				// There may be a new menu nothing was added to. The
+				// menus must not change while they are being restored.
+				if (!PieLauncherApp.apps.isIndexing()) {
+					removeEmptyMenus();
+				}
 				if (prefs.splitPieMenu() !=
 						Preferences.ALTERNATE_MENU_NONE) {
 					selectMenu(touch.x, touch.y);
 					setCenter(touch.x, touch.y);
 				} else {
 					// Reset menu to primary if necessary.
-					if ((prefs.circleSwapsMenus() !=
-							Preferences.ALTERNATE_MENU_NONE ||
-							prefs.additionalTouchMenu() !=
-							Preferences.ALTERNATE_MENU_NONE) &&
-							!isPrimaryMenu()) {
-						setMenu(menuPrimary);
+					if (!isPrimaryMenu()) {
+						setMenu(menus.getPrimary());
 					}
 					// Don't re-center for interrupted touches.
 					if (eventTime - lastActionUp > 200L) {
 						setCenter(touch.x, touch.y);
 					}
+				}
+				updateMenuChips();
+				showAddChip = false;
+				chipsAtStart = needsMenuChipsAtStart();
+				long pause = eventTime - lastActionUp;
+				if (pause > 200L) {
+					chipsShownAt = eventTime;
+				} else {
+					// Continue where the interrupted touch left off.
+					chipsShownAt += pause;
 				}
 				fadePie.fadeIn(eventTime);
 				performHapticFeedbackIfAllowed(HAPTIC_FEEDBACK_DOWN);
@@ -1239,14 +1365,14 @@ public class AppPieView extends View {
 				cancelPerformAction();
 				// Any duration shorter than the long press timeout is
 				// considered to be a press/tap.
-				tapFlags.wasTap = !additionalTouchMenu && isTap(event, longPressTimeout);
-				tapFlags.longPress = !additionalTouchMenu && !tapFlags.wasTap &&
+				tapFlags.wasTap = !isMenuSwitched() && isTap(event, longPressTimeout);
+				tapFlags.longPress = !isMenuSwitched() && !tapFlags.wasTap &&
 						isTap(event, Long.MAX_VALUE);
 				long eventTime = event.getEventTime();
 				tapFlags.doubleTap = tapFlags.wasTap &&
 						eventTime - lastTapUpTime < doubleTapTimeout;
-				tapFlags.twoFingerTap = !additionalTouchMenu && pointerCount == 2;
-				tapFlags.fourFingerTap = !additionalTouchMenu && pointerCount == 4;
+				tapFlags.twoFingerTap = !isMenuSwitched() && pointerCount == 2;
+				tapFlags.fourFingerTap = !isMenuSwitched() && pointerCount == 4;
 				lastTapUpTime = eventTime;
 				final Point at = new Point(touch.x, touch.y);
 				int generation = profileGeneration;
@@ -1279,6 +1405,30 @@ public class AppPieView extends View {
 					return true;
 				}
 				return false;
+			}
+
+			// Additional touches that switched the menu aren't taps.
+			private boolean isMenuSwitched() {
+				return additionalTouchMenu || menuChipTouched;
+			}
+
+			// Returns true if the additional touch is on a number.
+			private boolean pickMenuChip(MotionEvent event) {
+				if (!fadePie.isVisible() || !showMenuChipsOnHome()) {
+					return false;
+				}
+				int index = event.getActionIndex();
+				int chip = getMenuChipAt(
+						Math.round(event.getX(index)),
+						Math.round(event.getY(index)));
+				if (chip < 0) {
+					return false;
+				}
+				int current = menus.indexOf(pieMenu.icons);
+				if (chip != current && hasVisibleIcons(chip)) {
+					switchMenu(menus.get(chip), chip > current ? 1 : -1);
+				}
+				return true;
 			}
 
 			private void startSpin(MotionEvent event) {
@@ -1386,7 +1536,6 @@ public class AppPieView extends View {
 		}
 
 		updateChangePieIcons();
-		updateSplitPieIcon();
 
 		int pieBottom = viewMax / 2 + maxRadius;
 		controlsPadding = (viewMax - pieBottom) / 2;
@@ -1398,10 +1547,37 @@ public class AppPieView extends View {
 
 		listFadeHeight = Math.round(viewHeight * .5f);
 
-		layoutEditorControls(height > width);
+		layoutEditorControls();
 	}
 
-	private void layoutEditorControls(boolean portrait) {
+	private void layoutEditorControls() {
+		boolean horizontalRow = isMenuChipRowHorizontal();
+		int rowInset = horizontalRow ? getPaddingBottom() : getPaddingRight();
+		int rowDistance = getMenuChipDistance(rowInset);
+		int availableHeight = horizontalRow
+				? viewHeight - rowDistance - chipExtent
+				: viewHeight;
+		// Put the actions at the sides if there's more space.
+		boolean portrait = horizontalRow && availableHeight > viewWidth;
+		int length = portrait ? viewHeight : viewWidth;
+		int half = (portrait ? iconAdd.getHeight() : iconAdd.getWidth()) / 2;
+		int reach = Math.round(maxRadius * PIE_REACH);
+		int minStart = half + (portrait ? getTopInset() : getPaddingLeft());
+		// Keep the actions clear of the row of numbers.
+		int minEnd = portrait || !horizontalRow
+				? rowDistance + chipExtent + chipReach
+				: half + getPaddingRight();
+
+		// Move the actions towards the edges if the pie menu needs space.
+		int start = Math.max(minStart, (length / 2 - maxRadius) / 2);
+		int end = Math.max(minEnd, (length / 2 - maxRadius) / 2);
+		int missing = 2 * (reach + half) - (length - start - end);
+		if (missing > 0) {
+			int gain = Math.min(missing / 2, end - minEnd);
+			end -= gain;
+			start = Math.max(minStart, start - (missing - gain));
+		}
+
 		int max = distributeIconButtons(
 				new Bitmap[]{
 						iconAdd,
@@ -1413,7 +1589,8 @@ public class AppPieView extends View {
 						iconCenterRect,
 						iconEndRect
 				},
-				-controlsPadding,
+				-end,
+				availableHeight,
 				portrait);
 
 		distributeIconButtons(
@@ -1427,18 +1604,44 @@ public class AppPieView extends View {
 						iconChangeIconScaleRect,
 						iconChangeRadiusRect
 				},
-				controlsPadding,
+				start,
+				availableHeight,
 				portrait);
 
 		// Calculate size of circular action buttons.
 		actionSize = Math.min(iconSize, max / 2 - spaceBetween);
 		actionSizeSq = actionSize * actionSize;
+
+		editorCenterX = viewWidth >> 1;
+		editorCenterY = viewHeight >> 1;
+		if (portrait) {
+			editorCenterY = getEditorCenter(editorCenterY, reach,
+					start + half, length - end - half);
+		} else {
+			editorCenterX = getEditorCenter(editorCenterX, reach,
+					start + half, length - end - half);
+			if (horizontalRow) {
+				editorCenterY = getEditorCenter(editorCenterY, reach,
+						getTopInset(), viewHeight - rowDistance - chipRadius);
+			}
+		}
+	}
+
+	// On small screens, move the pie menu away from what is at the end, but
+	// no further than halfway between start and end.
+	private static int getEditorCenter(
+			int center,
+			int reach,
+			int start,
+			int end) {
+		return Math.min(center, Math.max(end - reach, (start + end) / 2));
 	}
 
 	private int distributeIconButtons(
 			Bitmap[] icons,
 			Rect[] rects,
 			int base,
+			int availableHeight,
 			boolean portrait) {
 		int length = icons.length;
 		int totalWidth = 0;
@@ -1473,7 +1676,7 @@ public class AppPieView extends View {
 			}
 		} else {
 			// Vertically.
-			int step = Math.round((float) (viewHeight - totalHeight) / spaces);
+			int step = Math.round((float) (availableHeight - totalHeight) / spaces);
 			max = largestHeight + step;
 			int x = (base > 0 ? base : viewWidth + base) - largestWidth / 2;
 			int y = step;
@@ -1492,12 +1695,14 @@ public class AppPieView extends View {
 		}
 		iconOptionLabels.clear();
 		iconOptionIds.clear();
-		addIconOption(context, ICON_OPTION_ADD, getAddToMenuLabel());
-		addIconOption(context, ICON_OPTION_INFO, R.string.show_app_info);
-		addIconOption(context, ICON_OPTION_HIDE, R.string.hide_app);
+		addIconOption(ICON_OPTION_ADD, getAddToMenuLabel(context));
+		addIconOption(ICON_OPTION_INFO,
+				context.getString(R.string.show_app_info));
+		addIconOption(ICON_OPTION_HIDE,
+				context.getString(R.string.hide_app));
 		if (PieLauncherApp.iconPack.hasPacks()) {
-			addIconOption(context, ICON_OPTION_CHANGE_ICON,
-					R.string.change_icon);
+			addIconOption(ICON_OPTION_CHANGE_ICON,
+					context.getString(R.string.change_icon));
 		}
 		layoutIconOptions(icon.hitRect);
 		iconOptionsOwner = icon;
@@ -1507,19 +1712,19 @@ public class AppPieView extends View {
 		return true;
 	}
 
-	private void addIconOption(Context context, int id, int labelId) {
+	private void addIconOption(int id, String label) {
 		iconOptionIds.add(id);
-		iconOptionLabels.add(context.getString(labelId));
+		iconOptionLabels.add(label);
 	}
 
 	// Name the menu startIconEdit() is going to add the icon to.
-	private int getAddToMenuLabel() {
-		if (!hasSecondaryMenu()) {
-			return R.string.add_to_pie_menu;
+	private String getAddToMenuLabel(Context context) {
+		if (menus.size() < 2 && pendingMenuIndex < Menus.SECONDARY) {
+			return context.getString(R.string.add_to_pie_menu);
 		}
-		return pieMenu.icons == menuSecondary
-				? R.string.add_to_secondary_menu
-				: R.string.add_to_primary_menu;
+		int index = pendingMenuIndex >= 0 ? pendingMenuIndex :
+				Math.max(Menus.PRIMARY, menus.indexOf(pieMenu.icons));
+		return context.getString(R.string.add_to_menu, index + 1);
 	}
 
 	// Place the card below the icon, or above if there's not enough
@@ -1571,7 +1776,13 @@ public class AppPieView extends View {
 		switch (id) {
 			case ICON_OPTION_ADD:
 				addIconInteractively(icon);
-				postDelayed(this::releaseIcon, 100);
+				postDelayed(() -> {
+					releaseIcon();
+					if (mode == MODE_EDIT) {
+						// The menu isn't empty anymore.
+						updateMenuChips();
+					}
+				}, 100);
 				break;
 			case ICON_OPTION_INFO:
 				AppLauncher.launchAppInfo(context, icon);
@@ -1642,6 +1853,10 @@ public class AppPieView extends View {
 		if (!beginMenuEdit(appIcon)) {
 			return;
 		}
+		if (pendingMenuIndex >= 0) {
+			setMenu(menus.getOrCreate(pendingMenuIndex));
+			pendingMenuIndex = -1;
+		}
 		if (listListener != null) {
 			listListener.onHideList();
 		}
@@ -1660,14 +1875,14 @@ public class AppPieView extends View {
 	}
 
 	private void startIconEdit(Apps.AppIcon icon) {
-		if (pieMenu.icons != menuPrimary &&
-				pieMenu.icons != menuSecondary) {
-			setMenu(menuPrimary);
+		if (menus.indexOf(pieMenu.icons) < 0) {
+			setMenu(menus.getPrimary());
 		}
 		if (mode != MODE_EDIT) {
 			beginSession();
+			chipsAtStart = false;
+			updateMenuChips();
 		}
-		updateSplitPieIcon();
 		backup.clear();
 		backup.addAll(pieMenu.icons);
 		pieMenu.icons.remove(icon);
@@ -1684,18 +1899,11 @@ public class AppPieView extends View {
 	}
 
 	private void beginSession() {
-		sessionPrimary.clear();
-		sessionPrimary.addAll(menuPrimary);
-		sessionSecondary.clear();
-		sessionSecondary.addAll(menuSecondary);
-		sessionPrimaryGeometry.load(true);
-		sessionSecondaryGeometry.load(false);
+		session.clear();
+		for (int i = 0, l = menus.size(); i < l; ++i) {
+			session.add(new MenuState(i));
+		}
 		sessionOpenListWith = prefs.openListWith();
-	}
-
-	private void clearSession() {
-		sessionPrimary.clear();
-		sessionSecondary.clear();
 	}
 
 	private boolean beginMenuEdit(Apps.AppIcon icon) {
@@ -1714,6 +1922,8 @@ public class AppPieView extends View {
 	private void releaseIcon() {
 		grabbedIcon = null;
 		neverDropped = false;
+		originMenu = null;
+		hoveredChip = -1;
 	}
 
 	private void resetScrollWithoutAnimation() {
@@ -1739,6 +1949,10 @@ public class AppPieView extends View {
 			boolean result = performEditAction(context);
 			releaseIcon();
 			pieMenu.updateSmoothing();
+			if (mode == MODE_EDIT) {
+				// The menu may have become empty.
+				updateMenuChips();
+			}
 			return result;
 		}
 		return false;
@@ -1832,6 +2046,21 @@ public class AppPieView extends View {
 	}
 
 	private boolean performEditAction(Context context) {
+		if (grabbedIcon != null) {
+			int chip = getMenuChipForGrabbedIcon();
+			if (chip > -1) {
+				dropOnMenuChip(chip);
+				return true;
+			}
+		} else if (pressedChip > -1) {
+			int chip = pressedChip;
+			pressedChip = -1;
+			if (getMenuChipAt(touch.x, touch.y) == chip) {
+				editMenu(chip);
+				return true;
+			}
+			return false;
+		}
 		// Ignore swipes that just happen to end on a button.
 		if (grabbedIcon == null && (highlightedAction == null ||
 				!contains(highlightedAction, touch))) {
@@ -1858,7 +2087,8 @@ public class AppPieView extends View {
 			return true;
 		} else if (contains(iconStartRect, touch)) {
 			if (grabbedIcon == null) {
-				endEditMode();
+				// Keep a new menu because the next app goes there.
+				endEditMode(true);
 				if (listListener != null) {
 					listListener.onOpenList(false);
 				}
@@ -1869,17 +2099,7 @@ public class AppPieView extends View {
 			return true;
 		} else if (contains(iconCenterRect, touch)) {
 			if (grabbedIcon == null) {
-				if (hasSecondaryMenu()) {
-					storeMenu();
-					setMenu(isPrimaryMenu() ? menuSecondary : menuPrimary);
-					centerSmoothCoordinatesAt(pieMenu.icons,
-							viewWidth >> 1, viewHeight >> 1);
-					updateSplitPieIcon();
-					updateChangePieIcons();
-					invalidate();
-				} else {
-					PreferencesActivity.start(context);
-				}
+				PreferencesActivity.start(context);
 			} else {
 				Apps.AppIcon icon = grabbedIcon;
 				rollback();
@@ -1964,6 +2184,13 @@ public class AppPieView extends View {
 		if (isDrawerIcon) {
 			prefs.setOpenListWith(Preferences.OPEN_LIST_WITH_TAP);
 		}
+		if (originMenu != null) {
+			// The icon is already gone from the menu it was taken from.
+			// Just restore the menu it was passing through.
+			originMenu = null;
+			rollback();
+			return;
+		}
 		pieMenu.icons.remove(icon);
 		// Undo any rotation if the menu has not otherwise changed.
 		if (sameOrder(backup, pieMenu.icons)) {
@@ -1974,6 +2201,11 @@ public class AppPieView extends View {
 	private void rollback() {
 		pieMenu.icons.clear();
 		pieMenu.icons.addAll(backup);
+		if (originMenu != null) {
+			originMenu.clear();
+			originMenu.addAll(originBackup);
+			originMenu = null;
+		}
 	}
 
 	private static void centerSmoothCoordinatesAt(
@@ -2099,17 +2331,6 @@ public class AppPieView extends View {
 		return 2;
 	}
 
-	private void updateSplitPieIcon() {
-		iconSplitPie = Converter.getBitmapFromDrawable(getResources(),
-				getDrawableForSplitPie());
-	}
-
-	private int getDrawableForSplitPie() {
-		return pieMenu.icons == menuSecondary
-				? R.drawable.ic_screen_upper
-				: R.drawable.ic_screen_lower;
-	}
-
 	private void changeIcon(Context context, Apps.AppIcon icon) {
 		PickIconActivity.start(context, icon.componentName);
 	}
@@ -2121,7 +2342,30 @@ public class AppPieView extends View {
 	}
 
 	private void onCircle(int direction) {
-		switchMenu(prefs.circleSwapsMenus(), direction);
+		// Dragging an icon around in the editor must not switch the menu.
+		if (mode != MODE_PIE) {
+			return;
+		}
+		if (prefs.circleSwapsMenus() ==
+				Preferences.ALTERNATE_MENU_SECONDARY) {
+			turnMenu(direction);
+		} else {
+			switchMenu(prefs.circleSwapsMenus(), direction);
+		}
+	}
+
+	// Switch to the next or previous menu that has something to show.
+	private void turnMenu(int direction) {
+		int size = menus.size();
+		int current = Math.max(Menus.PRIMARY, menus.indexOf(pieMenu.icons));
+		for (int i = 1; i < size; ++i) {
+			MenuItems menu = menus.get(
+					(current + direction * i + size) % size);
+			if (!menu.isEmpty()) {
+				switchMenu(menu, direction);
+				return;
+			}
+		}
 	}
 
 	private void switchMenu(int option, int direction) {
@@ -2129,6 +2373,10 @@ public class AppPieView extends View {
 		if (icons == null || icons.isEmpty() || icons.equals(pieMenu.icons)) {
 			return;
 		}
+		switchMenu(icons, direction);
+	}
+
+	private void switchMenu(List<Apps.AppIcon> icons, int direction) {
 		outgoingPieIcons.clear();
 		if (prefs.animateInOut() && prefs.getAnimationDuration() > 0) {
 			for (Apps.AppIcon icon : pieMenu.icons) {
@@ -2152,16 +2400,16 @@ public class AppPieView extends View {
 				: y < viewHeight >> 1;
 		List<Apps.AppIcon> icons = alternate
 				? getAlternateMenu(prefs.splitPieMenu())
-				: menuPrimary;
+				: menus.getPrimary();
 		setMenu(icons == null || icons.isEmpty()
-				? menuPrimary
+				? menus.getPrimary()
 				: icons);
 	}
 
 	private List<Apps.AppIcon> getAlternateMenu(int option) {
 		switch (option) {
 			case Preferences.ALTERNATE_MENU_SECONDARY:
-				return menuSecondary;
+				return menus.getSecondary();
 			case Preferences.ALTERNATE_MENU_ALL_APPS:
 				List<Apps.AppIcon> all = AppSearch.filterAppsBy(
 						PieLauncherApp.apps, getContext(), null);
@@ -2184,7 +2432,14 @@ public class AppPieView extends View {
 	}
 
 	private boolean isPrimaryMenu() {
-		return pieMenu.icons == menuPrimary;
+		return pieMenu.icons == menus.getPrimary();
+	}
+
+	// Menus that can't be edited (e.g. all apps) are shown with the
+	// geometry of the secondary menu.
+	private int getGeometryIndex() {
+		int index = menus.indexOf(pieMenu.icons);
+		return index < 0 ? Menus.SECONDARY : index;
 	}
 
 	private void setCenter(int x, int y) {
@@ -2215,6 +2470,11 @@ public class AppPieView extends View {
 	}
 
 	private void editActionsFeedback() {
+		pressedChip = getMenuChipAt(touch.x, touch.y);
+		if (pressedChip > -1) {
+			resetHighlightedAction();
+			return;
+		}
 		setHighlightedAction(getActionAt(editorActionRects, touch));
 	}
 
@@ -2587,6 +2847,10 @@ public class AppPieView extends View {
 		paintText.setAlpha(Math.round(f * alphaText));
 
 		boolean hasIcon = grabbedIcon != null;
+		boolean invalidate = f < 1f;
+		if (hasIcon) {
+			invalidate |= hoverMenuChips();
+		}
 
 		// Only draw tips in portrait orientation.
 		// There's probably not enough space in landscape.
@@ -2594,7 +2858,6 @@ public class AppPieView extends View {
 			drawTip(canvas, getTip(hasIcon));
 		}
 
-		boolean invalidate = f < 1f;
 		if (hasIcon) {
 			float r = actionSize;
 			float ad = prefs.getAnimationDuration();
@@ -2610,37 +2873,330 @@ public class AppPieView extends View {
 			drawAction(canvas, PieLauncherApp.iconPack.hasPacks()
 					? iconEdit : iconHide, iconCenterRect, r);
 			drawAction(canvas, iconDetails, iconEndRect, r);
+			if (canChangeMenu()) {
+				drawMenuChips(canvas, f, Float.MAX_VALUE, false);
+			}
 		} else {
 			drawAction(canvas, iconChangeTwist, iconChangeTwistRect);
 			drawAction(canvas, iconChangeIconScale, iconChangeIconScaleRect);
 			drawAction(canvas, iconChangeRadius, iconChangeRadiusRect);
 			drawAction(canvas, iconAdd, iconStartRect);
-			drawAction(canvas, hasSecondaryMenu()
-					? iconSplitPie
-					: iconPreferences, iconCenterRect);
+			drawAction(canvas, iconPreferences, iconCenterRect);
 			drawAction(canvas, iconDone, iconEndRect);
+			drawMenuChips(canvas, f, Float.MAX_VALUE, false);
+			if (mode == MODE_EDIT && pieMenu.icons.isEmpty()) {
+				drawEmptyMenu(canvas, alpha);
+			}
 		}
 
-		int centerX = viewWidth >> 1;
-		int centerY = viewHeight >> 1;
-		setCenter(centerX, centerY);
+		setCenter(editorCenterX, editorCenterY);
 
 		if (hasIcon) {
-			calculateEditablePie(centerX, centerY);
+			// Use the actual center because it may have been clamped.
+			calculateEditablePie(pieMenu.getCenterX(), pieMenu.getCenterY());
 		} else {
-			pieMenu.calculate(centerX, centerY);
+			pieMenu.calculate(pieMenu.getCenterX(), pieMenu.getCenterY());
 		}
 
 		// Invoke drawSmoothed() first to make sure it's always run.
 		return pieMenu.drawSmoothed(canvas) || invalidate;
 	}
 
-	private boolean hasSecondaryMenu() {
-		return prefs.splitPieMenu() == Preferences.ALTERNATE_MENU_SECONDARY ||
-				prefs.circleSwapsMenus() ==
-						Preferences.ALTERNATE_MENU_SECONDARY ||
-				prefs.additionalTouchMenu() ==
-						Preferences.ALTERNATE_MENU_SECONDARY;
+	private void drawEmptyMenu(Canvas canvas, int alpha) {
+		int x = editorCenterX;
+		int y = editorCenterY;
+		paintDashed.setAlpha(alpha);
+		canvas.drawCircle(x, y, geometry.radius, paintDashed);
+		int width = Math.round(geometry.radius * 1.5f);
+		if (emptyMenuLayout == null || emptyMenuLayout.getWidth() != width) {
+			emptyMenuLayout = new StaticLayout(emptyMenuTip, paintText, width,
+					// Because the text is centered by the paint already.
+					Layout.Alignment.ALIGN_NORMAL, 1f, 0f, false);
+		}
+		canvas.save();
+		canvas.translate(x, y - emptyMenuLayout.getHeight() * .5f);
+		emptyMenuLayout.draw(canvas);
+		canvas.restore();
+	}
+
+	// Returns true while the numbers are still sliding in.
+	private boolean drawMenuChips(Canvas canvas, float fade, float age,
+			boolean dimUnavailable) {
+		int total = getMenuChipTotal();
+		boolean horizontalRow = isMenuChipRowHorizontal();
+		float progress = 1f;
+		for (int i = 0; i < total; ++i) {
+			progress = Math.max(0f, Math.min(1f,
+					(age - CHIP_DELAY - i * CHIP_STAGGER) / CHIP_SLIDE));
+			if (progress <= 0f) {
+				break;
+			}
+			float slide = easeSlowerOut(progress);
+			boolean active = i == activeChip;
+			float f = fade * slide;
+			if (dimUnavailable && !active && !hasVisibleIcons(i)) {
+				f *= UNAVAILABLE_CHIP_ALPHA;
+			}
+			int alpha = Math.round(f * 255f);
+			int x = getMenuChipX(i);
+			int y = getMenuChipY(i);
+			// Slide in from the edge of the screen.
+			if (horizontalRow) {
+				int edge = chipsAtStart ? -chipRadius : viewHeight + chipRadius;
+				y += Math.round((1f - slide) * (edge - y));
+			} else {
+				int edge = chipsAtStart ? -chipRadius : viewWidth + chipRadius;
+				x += Math.round((1f - slide) * (edge - x));
+			}
+			if (i < chipCount) {
+				paintChip.setColor(active ? activeChipColor : chipColor);
+				paintChip.setAlpha(Math.round(f * paintChip.getAlpha()));
+				canvas.drawCircle(x, y, chipRadius, paintChip);
+			} else {
+				paintDashed.setAlpha(alpha);
+				canvas.drawCircle(x, y, chipRadius, paintDashed);
+			}
+			if (i == pressedChip) {
+				canvas.drawCircle(x, y, chipRadius, paintPressed);
+			}
+			paintChipText.setColor(active
+					? activeChipTextColor : chipTextColor);
+			paintChipText.setAlpha(Math.round(
+					f * paintChipText.getAlpha()));
+			canvas.drawText(String.valueOf(i + 1), x, y + chipTextOffset,
+					paintChipText);
+		}
+		return progress < 1f;
+	}
+
+	// A menu may have only apps of a locked profile. The number of menus
+	// may also have changed since the row was updated.
+	private boolean hasVisibleIcons(int index) {
+		return index < menus.size() && !menus.get(index).isEmpty();
+	}
+
+	// The drawer icon always belongs to the primary menu.
+	private boolean canChangeMenu() {
+		return !PieLauncherApp.apps.isDrawerIcon(grabbedIcon);
+	}
+
+	private int getMenuChipForGrabbedIcon() {
+		return canChangeMenu() ? getMenuChipAt(touch.x, touch.y) : -1;
+	}
+
+	// Open the menu when the grabbed icon is held over its number.
+	// Returns true while waiting for that.
+	private boolean hoverMenuChips() {
+		long now = SystemClock.uptimeMillis();
+		int chip = getMenuChipForGrabbedIcon();
+		if (chip != hoveredChip) {
+			hoveredChip = chip;
+			hoveredChipAt = now;
+		}
+		if (chip < 0 || chip == menus.indexOf(pieMenu.icons)) {
+			return false;
+		}
+		if (now - hoveredChipAt >= OPEN_MENU_DELAY) {
+			moveGrabbedIcon(chip);
+			performHapticFeedbackIfAllowed(HAPTIC_FEEDBACK_CHOICE);
+		}
+		return true;
+	}
+
+	// Take the grabbed icon to another menu.
+	private void moveGrabbedIcon(int index) {
+		MenuItems source = menus.get(menus.indexOf(pieMenu.icons));
+		// Restore the menu the icon was just passing through.
+		source.clear();
+		source.addAll(backup);
+		if (!neverDropped && originMenu == null) {
+			originMenu = source;
+			originBackup.clear();
+			originBackup.addAll(backup);
+			source.remove(grabbedIcon);
+		}
+		openMenuInEditor(index);
+		if (pieMenu.icons == originMenu) {
+			// Back again, as if it had never left.
+			backup.clear();
+			backup.addAll(originBackup);
+			originMenu = null;
+		}
+		pieMenu.icons.remove(grabbedIcon);
+		ungrabbedIcons.clear();
+		ungrabbedIcons.addAll(pieMenu.icons);
+		lastInsertAt = -1;
+	}
+
+	private void dropOnMenuChip(int index) {
+		if (index != menus.indexOf(pieMenu.icons)) {
+			moveGrabbedIcon(index);
+		}
+		if (!pieMenu.icons.contains(grabbedIcon)) {
+			pieMenu.icons.add(grabbedIcon);
+			centerSmoothCoordinatesAt(pieMenu.icons,
+					editorCenterX, editorCenterY);
+		}
+	}
+
+	private void updateMenuChips() {
+		// Keep the row centered at the same positions throughout a drag.
+		// A new menu takes the place of the dashed number.
+		showAddChip = grabbedIcon == null
+				? menus.canAdd()
+				: getMenuChipTotal() > menus.size();
+		chipCount = menus.size();
+		activeChip = menus.indexOf(pieMenu.icons);
+		pressedChip = -1;
+	}
+
+	private int getMenuChipTotal() {
+		return chipCount + (showAddChip ? 1 : 0);
+	}
+
+	// The editor always shows the numbers.
+	private boolean showMenuChipsOnHome() {
+		return chipCount > 1 && prefs.showMenuNumbers();
+	}
+
+	// The row is at the bottom in portrait orientation, and on the right
+	// in landscape orientation, just like the actions. On (almost)
+	// square screens, the actions are at the sides and the row is at the
+	// bottom.
+	private boolean isMenuChipRowHorizontal() {
+		return viewWidth <= viewHeight;
+	}
+
+	private int getMenuChipX(int index) {
+		if (isMenuChipRowHorizontal()) {
+			return (viewWidth >> 1) + getMenuChipOffset(index);
+		}
+		return chipsAtStart
+				? getMenuChipDistance(getPaddingLeft())
+				: viewWidth - getMenuChipDistance(getPaddingRight());
+	}
+
+	private int getMenuChipY(int index) {
+		if (!isMenuChipRowHorizontal()) {
+			return (viewHeight >> 1) + getMenuChipOffset(index);
+		}
+		return chipsAtStart
+				? getMenuChipDistance(getTopInset())
+				: viewHeight - getMenuChipDistance(getPaddingBottom());
+	}
+
+	// There's no top padding because the list goes under the status bar.
+	@SuppressWarnings("deprecation")
+	private int getTopInset() {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+			return 0;
+		}
+		WindowInsets insets = getRootWindowInsets();
+		return insets == null ? 0 : insets.getSystemWindowInsetTop();
+	}
+
+	// Checks against the largest menu so the row stays where it is when
+	// the menu is switched.
+	private boolean needsMenuChipsAtStart() {
+		PieGeometry menuGeometry = new PieGeometry();
+		int radius = 0;
+		for (int i = menus.size(); i-- > 0; ) {
+			menuGeometry.load(i);
+			radius = Math.max(radius, menuGeometry.radius);
+		}
+		int reach = Math.round(radius * PIE_REACH) + chipExtent;
+		int center;
+		int start;
+		int end;
+		if (isMenuChipRowHorizontal()) {
+			center = pieMenu.getCenterY();
+			start = getMenuChipDistance(getTopInset());
+			end = viewHeight - getMenuChipDistance(getPaddingBottom());
+		} else {
+			center = pieMenu.getCenterX();
+			start = getMenuChipDistance(getPaddingLeft());
+			end = viewWidth - getMenuChipDistance(getPaddingRight());
+		}
+		// If there's not enough space on either side, use the larger one.
+		return center + reach > end && center - start > end - center;
+	}
+
+	private int getMenuChipDistance(int inset) {
+		return Math.max(Math.round(controlsPadding * .36f),
+				inset + chipMargin + chipExtent);
+	}
+
+	private int getMenuChipOffset(int index) {
+		return Math.round((index - (getMenuChipTotal() - 1) * .5f) *
+				getMenuChipStep());
+	}
+
+	private int getMenuChipStep() {
+		return Math.min(chipStep,
+				Math.min(viewWidth, viewHeight) / Menus.MAX_MENUS);
+	}
+
+	private int getMenuChipAt(int x, int y) {
+		int reach = getMenuChipStep() / 2;
+		boolean horizontalRow = isMenuChipRowHorizontal();
+		int reachX = horizontalRow ? reach : chipReach;
+		int reachY = horizontalRow ? chipReach : reach;
+		for (int i = getMenuChipTotal(); i-- > 0; ) {
+			if (Math.abs(x - getMenuChipX(i)) <= reachX &&
+					Math.abs(y - getMenuChipY(i)) <= reachY) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	private void editMenu(int index) {
+		if (index == menus.indexOf(pieMenu.icons)) {
+			return;
+		}
+		storeMenu();
+		openMenuInEditor(index);
+	}
+
+	private void openMenuInEditor(int index) {
+		geometry.store(getGeometryIndex());
+		if (index >= menus.size()) {
+			// Start with the look of the primary menu.
+			copyGeometry(Menus.PRIMARY, index);
+		}
+		setMenu(menus.getOrCreate(index));
+		// A rollback must not put the icons of another menu here.
+		backup.clear();
+		backup.addAll(pieMenu.icons);
+		centerSmoothCoordinatesAt(pieMenu.icons,
+				editorCenterX, editorCenterY);
+		updateChangePieIcons();
+		updateMenuChips();
+		invalidate();
+	}
+
+	private void copyGeometry(int from, int to) {
+		PieGeometry source = new PieGeometry();
+		source.load(from);
+		source.store(to);
+	}
+
+	// Later menus move up and take their geometry with them.
+	private void removeEmptyMenus() {
+		if (!menus.hasEmptyMenu()) {
+			return;
+		}
+		List<Integer> remaining = menus.removeEmptyMenus();
+		for (int i = 0, l = remaining.size(); i < l; ++i) {
+			int previous = remaining.get(i);
+			if (previous != i) {
+				copyGeometry(previous, i);
+			}
+		}
+		Context context = getContext();
+		if (context != null) {
+			PieLauncherApp.apps.store(context);
+		}
 	}
 
 	private void calculateEditablePie(int centerX, int centerY) {
@@ -2722,13 +3278,27 @@ public class AppPieView extends View {
 			pieMenu.draw(canvas);
 		}
 
+		boolean sliding = false;
+		if (showMenuChipsOnHome()) {
+			// Don't slide in any further when the pie menu is closing.
+			long until = fadePie.isFadingOut(now) ? fadePie.fadeOutFrom : now;
+			float age = animateInOut && ad > 0
+					? (until - chipsShownAt) / ad
+					: Float.MAX_VALUE;
+			activeChip = menus.indexOf(pieMenu.icons);
+			canvas.save();
+			canvas.translate(0, getScrollY());
+			sliding = drawMenuChips(canvas, f, age, true);
+			canvas.restore();
+		}
+
 		int selectedIcon = pieMenu.getSelectedIcon();
 		if (selectedIcon != lastSelectedIcon) {
 			lastSelectedIcon = selectedIcon;
 			performHapticFeedbackIfAllowed(HAPTIC_FEEDBACK_CHOICE);
 		}
 
-		return f < 1f || t < 1f;
+		return f < 1f || t < 1f || sliding;
 	}
 
 	private void drawCircleTransition(Canvas canvas, float t, float f) {
@@ -2759,6 +3329,13 @@ public class AppPieView extends View {
 	private String getTip(boolean hasIcon) {
 		if (!hasIcon) {
 			return null;
+		}
+		if (hoveredChip > -1) {
+			resetHighlightedAction();
+			return hoveredChip == menus.indexOf(pieMenu.icons)
+					? dragToOrderTip
+					: getContext().getString(R.string.add_to_menu,
+							hoveredChip + 1);
 		}
 		Rect action = getActionAt(grabbedIconActionRects, touch);
 		setHighlightedAction(action);
@@ -2817,7 +3394,7 @@ public class AppPieView extends View {
 		if (context != null) {
 			PieLauncherApp.apps.store(context);
 		}
-		geometry.store(isPrimaryMenu());
+		geometry.store(getGeometryIndex());
 	}
 
 	private void applyPiePreferences() {
@@ -2827,7 +3404,7 @@ public class AppPieView extends View {
 	}
 
 	private void loadPiePreferences() {
-		geometry.load(isPrimaryMenu());
+		geometry.load(getGeometryIndex());
 	}
 
 	private void fadeOutMode() {
@@ -3031,22 +3608,32 @@ public class AppPieView extends View {
 			this.iconScale = iconScale;
 		}
 
-		private void load(boolean primary) {
-			set(clampRadius(prefs.getRadius(primary, maxRadius)),
-					prefs.getTwist(primary),
-					prefs.getIconScale(primary));
+		private void load(int menu) {
+			set(clampRadius(prefs.getRadius(menu, maxRadius)),
+					prefs.getTwist(menu),
+					prefs.getIconScale(menu));
 		}
 
-		private void store(boolean primary) {
-			prefs.setRadius(primary, radius);
-			prefs.setTwist(primary, twist);
-			prefs.setIconScale(primary, iconScale);
+		private void store(int menu) {
+			prefs.setRadius(menu, radius);
+			prefs.setTwist(menu, twist);
+			prefs.setIconScale(menu, iconScale);
 		}
 
 		private boolean equals(PieGeometry other) {
 			return radius == other.radius &&
 					twist == other.twist &&
 					iconScale == other.iconScale;
+		}
+	}
+
+	private final class MenuState {
+		private final List<Apps.AppIcon> icons;
+		private final PieGeometry geometry = new PieGeometry();
+
+		private MenuState(int menu) {
+			icons = new ArrayList<>(menus.get(menu));
+			geometry.load(menu);
 		}
 	}
 

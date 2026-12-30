@@ -1,6 +1,7 @@
 <resources>
 	<string name="app_name">Pie Launcher</string>
 	<string name="tip_loading">Laden…</string>
+	<string name="tip_empty_menu">Tik op + om apps toe te voegen</string>
 	<string name="editor_unavailable_while_loading">Wacht tot de apps zijn geladen</string>
 	<string name="tip_drag_to_order">Slepen om te rangschikken, cirkelen om volgorde te wijzigen</string>
 	<string name="tip_remove_icon">Pictogram verwijderen van Pie menu</string>
@@ -94,14 +95,18 @@
 	<string name="show_app_names_never">Nooit</string>
 	<string name="exclude_pie">Pictogrammen op het beginscherm verbergen</string>
 	<string name="exclude_pie_yes">Uit primair menu</string>
-	<string name="exclude_pie_all">Uit beide menu\'s</string>
+	<string name="exclude_pie_all">Uit alle menu\'s</string>
 	<string name="exclude_pie_no">Nee (standaard)</string>
 	<string name="split_pie_menu">Aparte bovenste/onderste Pie-menu\'s</string>
 	<string name="additional_touch_menu">Bij extra aanraking</string>
 	<string name="additional_touch_menu_default">Draait het menu (Standaard)</string>
 	<string name="circle_swaps_menus">Omcirkelen wisselt menu\'s</string>
+	<string name="show_menu_numbers">Menunummers op het startscherm</string>
+	<string name="show_menu_numbers_yes">Ja (standaard)</string>
+	<string name="show_menu_numbers_no">Nee</string>
 	<string name="alternate_menu_none">Nee (standaard)</string>
 	<string name="alternate_menu_secondary">Secundair menu</string>
+	<string name="alternate_menu_flip_through">Door menu\'s bladeren</string>
 	<string name="alternate_menu_all_apps">Alle apps</string>
 	<string name="alternate_menu_last_used">Laatst gebruikte apps</string>
 	<string name="icon_press">Lang drukken</string>
@@ -129,8 +134,7 @@
 	<string name="save_menu_changes">Opslaan</string>
 	<string name="discard">Verwerpen</string>
 	<string name="add_to_pie_menu">Toevoegen aan Pie menu</string>
-	<string name="add_to_primary_menu">Toevoegen aan primair menu</string>
-	<string name="add_to_secondary_menu">Toevoegen aan secundair menu</string>
+	<string name="add_to_menu">Toevoegen aan menu %1$d</string>
 	<string name="change_icon">Pictogram aanpassen</string>
 	<string name="hidden_apps">Verborgen apps</string>
 	<string name="hide_app">App verbergen</string>

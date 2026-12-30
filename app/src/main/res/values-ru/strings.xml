@@ -1,6 +1,7 @@
 <resources>
 	<string name="app_name">Pie Launcher</string>
 	<string name="tip_loading">Загрузка…</string>
+	<string name="tip_empty_menu">Нажмите +, чтобы добавить приложения</string>
 	<string name="editor_unavailable_while_loading">Подождите, пока приложения загрузятся</string>
 	<string name="tip_drag_to_order">Перетаскивайте для изменения порядка</string>
 	<string name="tip_remove_icon">Удалить иконку</string>
@@ -94,14 +95,18 @@
 	<string name="show_app_names_never">Никогда</string>
 	<string name="exclude_pie">Скрыть значки на главном экране</string>
 	<string name="exclude_pie_yes">Из основного меню</string>
-	<string name="exclude_pie_all">Из обоих меню</string>
+	<string name="exclude_pie_all">Из всех меню</string>
 	<string name="exclude_pie_no">Нет (Стандартно)</string>
 	<string name="split_pie_menu">Отдельные круговые меню сверху/снизу</string>
 	<string name="additional_touch_menu">При дополнительном касании</string>
 	<string name="additional_touch_menu_default">Вращает меню (По умолчанию)</string>
 	<string name="circle_swaps_menus">Обведение по кругу переключает меню</string>
+	<string name="show_menu_numbers">Номера меню на главном экране</string>
+	<string name="show_menu_numbers_yes">Да (Стандартно)</string>
+	<string name="show_menu_numbers_no">Нет</string>
 	<string name="alternate_menu_none">Нет (Стандартно)</string>
 	<string name="alternate_menu_secondary">Вторичное меню</string>
+	<string name="alternate_menu_flip_through">Листать меню</string>
 	<string name="alternate_menu_all_apps">Все приложения</string>
 	<string name="alternate_menu_last_used">Недавно использованные приложения</string>
 	<string name="icon_press">Длительное нажатие</string>
@@ -129,8 +134,7 @@
 	<string name="save_menu_changes">Сохранить</string>
 	<string name="discard">Отменить</string>
 	<string name="add_to_pie_menu">Добавить в меню</string>
-	<string name="add_to_primary_menu">Добавить в основное меню</string>
-	<string name="add_to_secondary_menu">Добавить во вторичное меню</string>
+	<string name="add_to_menu">Добавить в меню %1$d</string>
 	<string name="change_icon">Заменить иконку</string>
 	<string name="hidden_apps">Скрытые приложения</string>
 	<string name="hide_app">Скрыть приложение</string>

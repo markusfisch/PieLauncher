@@ -119,6 +119,10 @@
 					android:id="@+id/additional_touch_menu"
 					android:text="@string/additional_touch_menu" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
+					android:id="@+id/show_menu_numbers"
+					android:text="@string/show_menu_numbers_yes" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/Preference"
 					android:id="@+id/haptic_feedback"
 					android:text="@string/haptic_feedback_follow_system" />

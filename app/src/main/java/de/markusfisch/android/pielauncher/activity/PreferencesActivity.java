@@ -320,17 +320,33 @@ public class PreferencesActivity extends Activity {
 				R.string.split_pie_menu,
 				PreferencesActivity::getAlternateMenuOptions,
 				prefs::splitPieMenu,
-				prefs::setSplitPieMenu);
+				value -> {
+					prefs.setSplitPieMenu(value);
+					PieLauncherApp.apps.ensureSecondaryMenu(this);
+				});
 		initPreference(R.id.circle_swaps_menus,
 				R.string.circle_swaps_menus,
-				PreferencesActivity::getAlternateMenuOptions,
+				PreferencesActivity::getFlipThroughOptions,
 				prefs::circleSwapsMenus,
-				prefs::setCircleSwapsMenus);
+				value -> {
+					prefs.setCircleSwapsMenus(value);
+					PieLauncherApp.apps.ensureSecondaryMenu(this);
+				});
 		initPreference(R.id.additional_touch_menu,
 				R.string.additional_touch_menu,
 				PreferencesActivity::getAdditionalTouchMenuOptions,
 				prefs::additionalTouchMenu,
-				prefs::setAdditionalTouchMenu);
+				value -> {
+					prefs.setAdditionalTouchMenu(value);
+					PieLauncherApp.apps.ensureSecondaryMenu(this);
+				});
+		initPreference(R.id.show_menu_numbers,
+				R.string.show_menu_numbers,
+				() -> getYesNoOptions(
+						R.string.show_menu_numbers_yes,
+						R.string.show_menu_numbers_no),
+				prefs::showMenuNumbers,
+				prefs::setShowMenuNumbers);
 		initPreference(R.id.home_button_opens_drawer,
 				R.string.home_button_opens_drawer,
 				() -> getYesNoOptions(
@@ -651,9 +667,16 @@ public class PreferencesActivity extends Activity {
 	}
 
 	private static Map<Integer, Integer> getAdditionalTouchMenuOptions() {
-		Map<Integer, Integer> map = getAlternateMenuOptions();
+		Map<Integer, Integer> map = getFlipThroughOptions();
 		map.put(Preferences.ALTERNATE_MENU_NONE,
 				R.string.additional_touch_menu_default);
+		return map;
+	}
+
+	private static Map<Integer, Integer> getFlipThroughOptions() {
+		Map<Integer, Integer> map = getAlternateMenuOptions();
+		map.put(Preferences.ALTERNATE_MENU_SECONDARY,
+				R.string.alternate_menu_flip_through);
 		return map;
 	}
 

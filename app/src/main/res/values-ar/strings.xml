@@ -1,6 +1,7 @@
 <resources>
 	<string name="app_name">Pie Launcher</string>
 	<string name="tip_loading">جارٍ التحميل…</string>
+	<string name="tip_empty_menu">اضغط على + لإضافة التطبيقات</string>
 	<string name="editor_unavailable_while_loading">يرجى الانتظار حتى ينتهي تحميل التطبيقات</string>
 	<string name="tip_drag_to_order">اسحب للترتيب، وارسم دائرة لتغيير الترتيب</string>
 	<string name="tip_remove_icon">إزالة الأيقونة من القائمة الدائرية</string>
@@ -98,14 +99,18 @@
 	<string name="show_app_names_never">أبدًا</string>
 	<string name="exclude_pie">إخفاء أيقونات الشاشة الرئيسية من قائمة التطبيقات</string>
 	<string name="exclude_pie_yes">من القائمة الأساسية</string>
-	<string name="exclude_pie_all">من كلتا القائمتين</string>
+	<string name="exclude_pie_all">من جميع القوائم</string>
 	<string name="exclude_pie_no">لا (افتراضي)</string>
 	<string name="split_pie_menu">فصل القائمتين الدائريتين العلوية والسفلية</string>
 	<string name="additional_touch_menu">عند لمسة إضافية</string>
 	<string name="additional_touch_menu_default">تدوير القائمة (افتراضي)</string>
 	<string name="circle_swaps_menus">رسم دائرة يبدّل القوائم</string>
+	<string name="show_menu_numbers">أرقام القوائم على الشاشة الرئيسية</string>
+	<string name="show_menu_numbers_yes">نعم (افتراضي)</string>
+	<string name="show_menu_numbers_no">لا</string>
 	<string name="alternate_menu_none">لا (افتراضي)</string>
 	<string name="alternate_menu_secondary">القائمة الثانوية</string>
+	<string name="alternate_menu_flip_through">التنقل بين القوائم</string>
 	<string name="alternate_menu_all_apps">جميع التطبيقات</string>
 	<string name="alternate_menu_last_used">التطبيقات المستخدمة مؤخرًا</string>
 	<string name="icon_press">ضغطة مطوّلة</string>
@@ -129,8 +134,7 @@
 	<string name="save_menu_changes">حفظ</string>
 	<string name="discard">تجاهل</string>
 	<string name="add_to_pie_menu">إضافة إلى القائمة الدائرية</string>
-	<string name="add_to_primary_menu">إضافة إلى القائمة الأساسية</string>
-	<string name="add_to_secondary_menu">إضافة إلى القائمة الثانوية</string>
+	<string name="add_to_menu">إضافة إلى القائمة %1$d</string>
 	<string name="change_icon">تغيير الأيقونة</string>
 	<string name="hidden_apps">التطبيقات المخفية</string>
 	<string name="hide_app">إخفاء التطبيق</string>
