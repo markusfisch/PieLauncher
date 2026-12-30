@@ -101,7 +101,7 @@
 	<string name="additional_touch_menu">Vid ytterligare beröring</string>
 	<string name="additional_touch_menu_default">Roterar menyn (Standard)</string>
 	<string name="circle_swaps_menus">Att cirkla växlar menyer</string>
-	<string name="show_menu_numbers">Menynummer på hemskärmen</string>
+	<string name="show_menu_numbers">Menynummer på startskärmen</string>
 	<string name="show_menu_numbers_yes">Ja (standard)</string>
 	<string name="show_menu_numbers_no">Nej</string>
 	<string name="alternate_menu_none">Nej (standard)</string>
