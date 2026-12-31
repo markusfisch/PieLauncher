@@ -6,6 +6,7 @@
 * Circling goes through all menus in both directions
 * An additional touch can go through all menus
 * Add an option to hide the menu numbers on the home screen
+* Swipe left in the app drawer to open the pie editor
 
 ## 1.29.0
 * Add an option to show app shortcuts in search
