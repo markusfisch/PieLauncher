@@ -92,6 +92,8 @@ public class AppPieView extends View {
 	private static final float PIE_REACH = 1.4f;
 	// Time to hold an icon over a number before its menu opens.
 	private static final long OPEN_MENU_DELAY = 400L;
+	// Distance to swipe to the next menu, in multiples of the touch slop.
+	private static final float MENU_SWIPE_SLOPS = 18f;
 	// Timing of the numbers sliding in, in units of the animation duration.
 	private static final float CHIP_DELAY = .5f;
 	private static final float CHIP_STAGGER = .1f;
@@ -212,6 +214,7 @@ public class AppPieView extends View {
 	private final int chipExtent;
 	private final int chipStep;
 	private final int chipReach;
+	private final float menuSwipeDistanceSq;
 	private final int chipMargin;
 	private final int chipColor;
 	private final int activeChipColor;
@@ -438,6 +441,8 @@ public class AppPieView extends View {
 		ViewConfiguration configuration = ViewConfiguration.get(context);
 		float touchSlop = configuration.getScaledTouchSlop();
 		touchSlopSq = touchSlop * touchSlop;
+		float menuSwipeDistance = touchSlop * MENU_SWIPE_SLOPS;
+		menuSwipeDistanceSq = menuSwipeDistance * menuSwipeDistance;
 		minFlingVelocity = configuration.getScaledMinimumFlingVelocity();
 		maxFlingVelocity = configuration.getScaledMaximumFlingVelocity();
 		tapOrScrollTimeout = ViewConfiguration.getTapTimeout();
@@ -877,6 +882,9 @@ public class AppPieView extends View {
 			private int pointerCount;
 			private boolean additionalTouchMenu;
 			private boolean menuChipTouched;
+			private int menuSwipeId = -1;
+			private float menuSwipeX;
+			private float menuSwipeY;
 			private int spinId = -1;
 			private double spinAngleDown;
 			private double spinInitialTwist;
@@ -924,6 +932,7 @@ public class AppPieView extends View {
 						pointerCount = event.getPointerCount();
 						if (mode == MODE_PIE) {
 							cancelExpandPanel();
+							menuSwipeId = -1;
 							if (pickMenuChip(event)) {
 								menuChipTouched = true;
 							} else if (prefs.additionalTouchMenu() ==
@@ -934,6 +943,8 @@ public class AppPieView extends View {
 								if (fadePie.isVisible()) {
 									additionalTouchMenu = true;
 									turnMenu(1);
+									initMenuSwipe(event,
+											event.getActionIndex());
 								}
 							} else if (fadePie.isVisible() && !additionalTouchMenu) {
 								additionalTouchMenu = true;
@@ -968,6 +979,7 @@ public class AppPieView extends View {
 						pointerCount = 1;
 						additionalTouchMenu = false;
 						menuChipTouched = false;
+						menuSwipeId = -1;
 						addTouch(event);
 						long eventTime = event.getEventTime();
 						switch (mode) {
@@ -1005,6 +1017,7 @@ public class AppPieView extends View {
 						if (mode == MODE_PIE) {
 							expandPanel(v.getContext(), event);
 							spin(event);
+							swipeMenus(event);
 						} else if (mode == MODE_LIST) {
 							if (iconOptionsTouched) {
 								if (pressedIconOption > -1 &&
@@ -1500,6 +1513,30 @@ public class AppPieView extends View {
 					switchMenu(menus.get(chip), chip > current ? 1 : -1);
 				}
 				return true;
+			}
+
+			private void initMenuSwipe(MotionEvent event, int index) {
+				menuSwipeId = event.getPointerId(index);
+				menuSwipeX = event.getX(index);
+				menuSwipeY = event.getY(index);
+			}
+
+			// Go to the next menu each time the additional touch has moved
+			// far enough, no matter in what direction.
+			private void swipeMenus(MotionEvent event) {
+				if (menuSwipeId < 0 || !fadePie.isVisible()) {
+					return;
+				}
+				int index = event.findPointerIndex(menuSwipeId);
+				if (index < 0) {
+					return;
+				}
+				float dx = event.getX(index) - menuSwipeX;
+				float dy = event.getY(index) - menuSwipeY;
+				if (dx * dx + dy * dy >= menuSwipeDistanceSq) {
+					turnMenu(1);
+					initMenuSwipe(event, index);
+				}
 			}
 
 			private void startSpin(MotionEvent event) {
