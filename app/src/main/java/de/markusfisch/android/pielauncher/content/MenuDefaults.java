@@ -10,14 +10,12 @@ import android.os.UserHandle;
 import android.provider.CalendarContract;
 import android.provider.MediaStore;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 import de.markusfisch.android.pielauncher.content.Apps.AppIcon;
 
 public class MenuDefaults {
-	// Required to resolve the default calendar app but never shown.
 	private static final String DUMMY_EVENT_TITLE = "dummy";
 	private static final int INITIAL_ICONS = 6;
 
@@ -43,7 +41,6 @@ public class MenuDefaults {
 		UserHandle userHandle = AppLauncher.HAS_LAUNCHER_APP
 				? Process.myUserHandle()
 				: null;
-		ArrayList<LauncherItemKey> defaults = new ArrayList<>();
 		for (Intent intent : intents) {
 			if (menu.size() >= INITIAL_ICONS) {
 				break;
@@ -63,18 +60,14 @@ public class MenuDefaults {
 			}
 			LauncherItemKey launcherItemKey = new LauncherItemKey(
 					launchIntent.getComponent(), userHandle);
-			// Different handlers of one package share its launch intent.
-			if (defaults.contains(launcherItemKey)) {
-				continue;
-			}
 			AppIcon appIcon = allApps.get(launcherItemKey);
-			if (appIcon != null) {
-				defaults.add(launcherItemKey);
+			// Different handlers of one package share its launch intent.
+			if (appIcon != null && !menu.contains(appIcon)) {
 				menu.add(appIcon);
 			}
 		}
 
-		fillMenu(menu, allApps, defaults, INITIAL_ICONS);
+		fillUpWithOtherApps(menu, allApps, INITIAL_ICONS);
 	}
 
 	public static void createMenuForPopularApps(
@@ -91,7 +84,6 @@ public class MenuDefaults {
 				"com.twitter.android",
 				"com.netflix.mediaclient",
 				"com.spotify.music"};
-		ArrayList<LauncherItemKey> defaults = new ArrayList<>();
 		int max = Math.min(allApps.size(), numberOfIcons);
 		int i = menu.size();
 		for (String packageName : popularApps) {
@@ -101,28 +93,28 @@ public class MenuDefaults {
 			Map.Entry<LauncherItemKey, AppIcon> entry = findByPackageName(
 					allApps, packageName);
 			if (entry != null) {
-				defaults.add(entry.getKey());
 				menu.add(entry.getValue());
 				++i;
 			}
 		}
 
-		fillMenu(menu, allApps, defaults, numberOfIcons);
+		fillUpWithOtherApps(menu, allApps, numberOfIcons);
 	}
 
-	private static void fillMenu(
+	// Takes any apps that aren't in the menu yet if there are still fewer
+	// than the given number of icons.
+	private static void fillUpWithOtherApps(
 			List<AppIcon> menu,
 			Map<LauncherItemKey, AppIcon> allApps,
-			ArrayList<LauncherItemKey> defaults,
 			int numberOfIcons) {
 		int max = Math.min(allApps.size(), numberOfIcons);
 		int i = menu.size();
-		for (Map.Entry<LauncherItemKey, AppIcon> entry : allApps.entrySet()) {
+		for (AppIcon appIcon : allApps.values()) {
 			if (i >= max) {
 				break;
 			}
-			if (!defaults.contains(entry.getKey())) {
-				menu.add(entry.getValue());
+			if (!menu.contains(appIcon)) {
+				menu.add(appIcon);
 				++i;
 			}
 		}
