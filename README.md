@@ -78,6 +78,14 @@ Use 4, 6, or 8 icons in the pie menu to make the most out of it.
 
 ![How to edit the pie menu](svg/guide_edit_pie.svg)
 
+### How to add widgets to the home screen
+
+Open the settings (enter the editor for the pie menu and tap on the settings
+icon) and go to Appearance → Widgets. Tap + to add a widget. Drag a widget to
+move it, and drag its lower right corner to resize it.
+
+To open the pie menu on top of a widget, tap and hold without moving.
+
 ### How to access Private space
 
 [Private space](https://source.android.com/docs/security/features/private-space)
