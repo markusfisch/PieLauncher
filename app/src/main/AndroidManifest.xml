@@ -58,5 +58,12 @@
 		<activity
 			android:name=".activity.HiddenAppsActivity"
 			android:exported="false"/>
+		<receiver
+			android:name=".receiver.WidgetsRestoredReceiver"
+			android:exported="false">
+			<intent-filter>
+				<action android:name="android.appwidget.action.APPWIDGET_HOST_RESTORED"/>
+			</intent-filter>
+		</receiver>
 	</application>
 </manifest>

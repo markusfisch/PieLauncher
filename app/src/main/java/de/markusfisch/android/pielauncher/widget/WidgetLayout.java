@@ -116,11 +116,17 @@ public class WidgetLayout extends ViewGroup {
 	public void removeUnavailable() {
 		List<Widgets.Widget> all = new ArrayList<>(widgets.getAll());
 		for (Widgets.Widget widget : all) {
-			if (manager.getAppWidgetInfo(widget.id) == null) {
+			if (manager.getAppWidgetInfo(widget.id) == null &&
+					!host.hasWidget(widget.id)) {
 				removeWidget(widget);
 			}
 		}
 		host.deleteUnused(widgets);
+	}
+
+	// Returns false if the app of the widget isn't available.
+	public boolean isShown(Widgets.Widget widget) {
+		return findView(widget) != null;
 	}
 
 	// Returns the topmost widget at the given position.

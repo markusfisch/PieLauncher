@@ -62,6 +62,20 @@ public class WidgetsTest {
 	}
 
 	@Test
+	public void replacesEveryIdOnlyOnce() {
+		List<Widgets.Widget> widgets = new ArrayList<>();
+		widgets.add(new Widgets.Widget(1, .1f, .2f, SIZE, SIZE));
+		widgets.add(new Widgets.Widget(2, .3f, .4f, SIZE, SIZE));
+		widgets.add(new Widgets.Widget(9, .5f, .6f, SIZE, SIZE));
+		Widgets.replaceIds(widgets, new int[]{1, 2}, new int[]{2, 3});
+		assertEquals(2, widgets.get(0).id);
+		assertEquals(.1f, widgets.get(0).x, DELTA);
+		assertEquals(3, widgets.get(1).id);
+		assertEquals(.4f, widgets.get(1).y, DELTA);
+		assertEquals(9, widgets.get(2).id);
+	}
+
+	@Test
 	public void newWidgetsDontCoverOthers() {
 		int width = AVAILABLE / 2;
 		int height = AVAILABLE / 4;

@@ -15,7 +15,7 @@ public class WidgetHost extends AppWidgetHost {
 			Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN;
 	public static final int NO_ID = -1;
 
-	private static final int HOST_ID = 7575;
+	public static final int HOST_ID = 7575;
 
 	// The widget that is being set up in another activity. It's here
 	// because the home activity may be recreated in the meantime.
@@ -51,6 +51,19 @@ public class WidgetHost extends AppWidgetHost {
 		} catch (RuntimeException e) {
 			// Nothing to do if the system service is gone.
 		}
+	}
+
+	// Returns true if the system still has the widget, even if its app isn't
+	// available (yet), e.g. because a new device is still being set up.
+	public boolean hasWidget(int id) {
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+			for (int existing : getAppWidgetIds()) {
+				if (existing == id) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	// Release widgets that were never added, e.g. because the app was

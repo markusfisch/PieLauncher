@@ -118,12 +118,15 @@ public class WidgetEditor extends View {
 
 	@Override
 	protected void onDraw(Canvas canvas) {
-		if (widgets.isEmpty()) {
+		if (!layout.hasWidgets()) {
 			canvas.drawText(emptyTip, getWidth() / 2f, getHeight() / 2f,
 					textPaint);
 			return;
 		}
 		for (Widgets.Widget widget : widgets.getAll()) {
+			if (!layout.isShown(widget)) {
+				continue;
+			}
 			layout.getBounds(widget, bounds);
 			frame.set(bounds);
 			framePaint.setColor(getResources().getColor(widget == selected

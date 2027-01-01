@@ -49,14 +49,15 @@ public class Widgets {
 		return widgets;
 	}
 
-	public boolean isEmpty() {
-		return widgets.isEmpty();
-	}
-
 	public void add(int id, int width, int height,
 			int availableWidth, int availableHeight) {
 		widgets.add(place(widgets, id, width, height,
 				availableWidth, availableHeight));
+		store();
+	}
+
+	public void replaceIds(int[] oldIds, int[] newIds) {
+		replaceIds(widgets, oldIds, newIds);
 		store();
 	}
 
@@ -80,6 +81,19 @@ public class Widgets {
 		return free > 0
 				? Math.max(0f, Math.min(1f, (float) offset / free))
 				: share;
+	}
+
+	static void replaceIds(List<Widget> widgets, int[] oldIds, int[] newIds) {
+		for (int i = 0, l = widgets.size(); i < l; ++i) {
+			Widget widget = widgets.get(i);
+			for (int j = 0; j < oldIds.length; ++j) {
+				if (oldIds[j] == widget.id) {
+					widgets.set(i, new Widget(newIds[j], widget.x, widget.y,
+							widget.width, widget.height));
+					break;
+				}
+			}
+		}
 	}
 
 	// Creates a widget where it doesn't cover another one. If there's no
