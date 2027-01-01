@@ -60,6 +60,12 @@ import de.markusfisch.android.pielauncher.preference.Preferences;
 import de.markusfisch.android.pielauncher.view.SystemBars;
 
 public class AppPieView extends View {
+	public interface BackgroundListener {
+		// Only the wallpaper can be blurred, so what's in front of it
+		// needs to fade out.
+		void onBackgroundAlpha(float alpha);
+	}
+
 	public interface ListListener {
 		void onOpenList(boolean resume);
 
@@ -261,6 +267,11 @@ public class AppPieView extends View {
 	// Destination chosen with + in the editor, until the list closes.
 	private int pendingMenuIndex = -1;
 	private ListListener listListener;
+	// True if there's more than the wallpaper behind this view.
+	private boolean keepBackground;
+	private BackgroundListener backgroundListener;
+	private float backgroundAlpha = 1f;
+	private Runnable performActionRunnable;
 	private List<Apps.AppIcon> appList;
 	private Rect highlightedAction;
 	// The row of numbers to switch menus in the editor. Kept separately
@@ -466,6 +477,21 @@ public class AppPieView extends View {
 
 	public void setListListener(ListListener listener) {
 		listListener = listener;
+	}
+
+	public void setBackgroundListener(BackgroundListener listener) {
+		backgroundListener = listener;
+	}
+
+	public void setKeepBackground(boolean keep) {
+		keepBackground = keep;
+		invalidate();
+	}
+
+	// Returns true if a new touch may go to what's behind this view.
+	// While an action is pending, the touch may just have been interrupted.
+	public boolean isBackgroundTouchable() {
+		return mode == MODE_PIE && performActionRunnable == null;
 	}
 
 	public void resetScroll() {
@@ -791,6 +817,9 @@ public class AppPieView extends View {
 				currentBackgroundBlur = blur;
 			}
 		}
+		updateBackgroundAlpha(bbr > 0 && BackgroundBlur.canBlur(window)
+				? 1f - clamp(fMax, 0f, 1f)
+				: 1f);
 
 		if (mode != MODE_PIE || prefs.darkenBackground() !=
 				Preferences.DARKEN_BACKGROUND_NONE) {
@@ -905,7 +934,6 @@ public class AppPieView extends View {
 			// icon were shown. Such a touch can only pick an option or
 			// dismiss the options.
 			private boolean iconOptionsTouched;
-			private Runnable performActionRunnable;
 			private int touchProfileGeneration;
 
 			{
@@ -1121,7 +1149,10 @@ public class AppPieView extends View {
 				touchReferences.put(id, new TouchReference(
 						event.getX(index),
 						event.getY(index),
-						event.getEventTime()));
+						// The first touch may have begun on a widget.
+						event.getActionMasked() == MotionEvent.ACTION_DOWN
+								? event.getDownTime()
+								: event.getEventTime()));
 			}
 
 			private TouchReference getTouchReference(
@@ -3616,13 +3647,26 @@ public class AppPieView extends View {
 			max /= 2;
 		}
 		int alpha = Math.round(f * max);
-		if (alpha == 0) {
+		if (keepBackground) {
+			// Don't erase what's behind this view.
+			canvas.drawColor((alpha << 24) |
+					(translucentBackgroundColor & 0xffffff));
+		} else if (alpha == 0) {
 			canvas.drawColor(0, PorterDuff.Mode.CLEAR);
 		} else {
 			canvas.drawColor(
 					(alpha << 24) | (translucentBackgroundColor & 0xffffff),
 					PorterDuff.Mode.SRC);
 		}
+	}
+
+	private void updateBackgroundAlpha(float alpha) {
+		if (backgroundListener == null || backgroundAlpha == alpha) {
+			return;
+		}
+		backgroundAlpha = alpha;
+		// Don't change other views while drawing.
+		post(() -> backgroundListener.onBackgroundAlpha(alpha));
 	}
 
 	private int applyBlurOut(RenderNode node, int current, float f) {

@@ -14,6 +14,8 @@ import android.os.UserHandle;
 import de.markusfisch.android.pielauncher.BuildConfig;
 import de.markusfisch.android.pielauncher.content.Apps;
 import de.markusfisch.android.pielauncher.content.Database;
+import de.markusfisch.android.pielauncher.content.WidgetHost;
+import de.markusfisch.android.pielauncher.content.Widgets;
 import de.markusfisch.android.pielauncher.graphics.IconPack;
 import de.markusfisch.android.pielauncher.os.PackageUri;
 import de.markusfisch.android.pielauncher.preference.Preferences;
@@ -34,6 +36,8 @@ public class PieLauncherApp extends Application {
 
 	private static Preferences prefs;
 	private static Database database;
+	private static Widgets widgets;
+	private static WidgetHost widgetHost;
 
 	// Necessary because PreferenceManager.getDefaultSharedPreferences()
 	// requires a context after encrypted storage has been unlocked.
@@ -52,6 +56,20 @@ public class PieLauncherApp extends Application {
 			database = new Database(context.getApplicationContext());
 		}
 		return database;
+	}
+
+	public static synchronized Widgets getWidgets(Context context) {
+		if (widgets == null) {
+			widgets = new Widgets(context.getApplicationContext());
+		}
+		return widgets;
+	}
+
+	public static synchronized WidgetHost getWidgetHost(Context context) {
+		if (widgetHost == null) {
+			widgetHost = new WidgetHost(context.getApplicationContext());
+		}
+		return widgetHost;
 	}
 
 	@Override

@@ -1,6 +1,10 @@
 <merge
 	xmlns:tools="http://schemas.android.com/tools"
 	xmlns:android="http://schemas.android.com/apk/res/android">
+	<de.markusfisch.android.pielauncher.widget.WidgetLayout
+		android:id="@+id/widgets"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"/>
 	<de.markusfisch.android.pielauncher.widget.AppPieView
 		android:id="@+id/pie"
 		android:layout_width="match_parent"
@@ -35,4 +39,38 @@
 		android:contentDescription="@string/preferences"
 		android:src="@drawable/ic_preferences"
 		android:visibility="gone"/>
+	<FrameLayout
+		android:id="@+id/widget_editor"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"
+		android:background="@color/bg_widget_editor"
+		android:visibility="gone">
+		<de.markusfisch.android.pielauncher.widget.WidgetEditor
+			android:id="@+id/widget_handles"
+			android:layout_width="match_parent"
+			android:layout_height="match_parent"/>
+		<LinearLayout
+			android:id="@+id/widget_actions"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_gravity="bottom|center_horizontal"
+			android:layout_marginBottom="16dp"
+			android:background="@drawable/widget_actions"
+			android:orientation="horizontal">
+			<de.markusfisch.android.pielauncher.widget.ActionButton
+				android:id="@+id/add_widget"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:padding="24dp"
+				android:contentDescription="@string/add_widget"
+				android:src="@drawable/ic_add"/>
+			<de.markusfisch.android.pielauncher.widget.ActionButton
+				android:id="@+id/widgets_done"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:padding="24dp"
+				android:contentDescription="@string/done"
+				android:src="@drawable/ic_done"/>
+		</LinearLayout>
+	</FrameLayout>
 </merge>

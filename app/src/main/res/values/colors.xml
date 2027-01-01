@@ -11,4 +11,6 @@
 	<color name="text_color">#fff</color>
 	<color name="text_color_preference">#afff</color>
 	<color name="separator">#1fff</color>
+	<color name="bg_widget_editor">#6000</color>
+	<color name="widget_frame">#6fff</color>
 </resources>

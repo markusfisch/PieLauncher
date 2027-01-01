@@ -151,4 +151,10 @@
 	<string name="activity_not_enabled">Aktivität nicht aktiviert</string>
 	<string name="added_to_home_screen">%1$s hinzugefügt</string>
 	<string name="removed_from_home_screen">%1$s entfernt</string>
+	<string name="widgets">Widgets</string>
+	<string name="edit_widgets"><big><font color="#ffffff">Widgets</font></big>\nWidgets auf dem Startbildschirm hinzufügen</string>
+	<string name="add_widget">Widget hinzufügen</string>
+	<string name="cannot_add_widget">Dieses Widget kann nicht hinzugefügt werden</string>
+	<string name="tip_no_widgets">Auf + tippen, um ein Widget hinzuzufügen</string>
+	<string name="done">Fertig</string>
 </resources>

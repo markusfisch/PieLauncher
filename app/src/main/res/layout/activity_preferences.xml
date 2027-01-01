@@ -65,6 +65,10 @@
 				android:orientation="vertical">
 				<de.markusfisch.android.pielauncher.widget.PreferenceView
 					style="@style/PreferenceWithSeparator"
+					android:id="@+id/edit_widgets"
+					android:text="@string/edit_widgets" />
+				<de.markusfisch.android.pielauncher.widget.PreferenceView
+					style="@style/PreferenceWithSeparator"
 					android:id="@+id/orientation"
 					android:text="@string/orientation_portrait" />
 				<de.markusfisch.android.pielauncher.widget.PreferenceView

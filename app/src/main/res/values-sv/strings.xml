@@ -151,4 +151,10 @@
 	<string name="activity_not_enabled">Aktivitet ej aktiverad</string>
 	<string name="added_to_home_screen">%1$s har lagts till</string>
 	<string name="removed_from_home_screen">%1$s har tagits bort</string>
+	<string name="widgets">Widgetar</string>
+	<string name="edit_widgets"><big><font color="#ffffff">Widgetar</font></big>\nLägg till widgetar på hemskärmen</string>
+	<string name="add_widget">Lägg till widget</string>
+	<string name="cannot_add_widget">Det går inte att lägga till den här widgeten</string>
+	<string name="tip_no_widgets">Tryck på + för att lägga till en widget</string>
+	<string name="done">Klar</string>
 </resources>

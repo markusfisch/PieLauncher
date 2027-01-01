@@ -2,6 +2,7 @@ package de.markusfisch.android.pielauncher.activity;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
@@ -34,11 +35,14 @@ import de.markusfisch.android.pielauncher.widget.AppPieView;
 import de.markusfisch.android.pielauncher.widget.Dialog;
 import de.markusfisch.android.pielauncher.widget.PageSwipe;
 import de.markusfisch.android.pielauncher.widget.Toaster;
+import de.markusfisch.android.pielauncher.widget.WidgetEditor;
+import de.markusfisch.android.pielauncher.widget.WidgetLayout;
 
 public class HomeActivity extends Activity {
 	private static final String DOUBLE_SPACE = "  ";
 	// Some keyboards auto-replace two spaces with this.
 	private static final String PERIOD_SPACE = ". ";
+	private static final String EDIT_WIDGETS = "edit_widgets";
 
 	private Preferences prefs;
 	private SoftKeyboard kb;
@@ -48,6 +52,10 @@ public class HomeActivity extends Activity {
 	private AppPieView pieView;
 	private EditText searchInput;
 	private ImageView prefsButton;
+	private WidgetLayout widgetLayout;
+	private WidgetEditor widgetEditor;
+	private View widgetEditorView;
+	private WidgetPicker widgetPicker;
 	private boolean updateAfterTextChange = true;
 	private boolean showAllAppsOnResume = false;
 	private int immersiveMode = Preferences.IMMERSIVE_MODE_DISABLED;
@@ -76,6 +84,13 @@ public class HomeActivity extends Activity {
 		}
 	};
 
+	// Goes back to the home screen because that's where the widgets are.
+	public static void editWidgets(Context context) {
+		Intent intent = new Intent(context, HomeActivity.class);
+		intent.putExtra(EDIT_WIDGETS, true);
+		context.startActivity(intent);
+	}
+
 	@SuppressLint("GestureBackNavigation")
 	@Override
 	public void onBackPressed() {
@@ -83,6 +98,10 @@ public class HomeActivity extends Activity {
 	}
 
 	private void handleBack() {
+		if (isEditingWidgets()) {
+			hideWidgetEditor();
+			return;
+		}
 		if (pageSwipe.isSwiping()) {
 			pageSwipe.swipeTo(PageSwipe.FIRST_PAGE);
 			return;
@@ -130,6 +149,13 @@ public class HomeActivity extends Activity {
 		if (pageSwipe.onTouchEvent(ev)) {
 			return true;
 		}
+		if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+			widgetLayout.setTouchable(pieView.isBackgroundTouchable() &&
+					!isEditingWidgets());
+		}
+		if (widgetLayout.handleTouch(ev)) {
+			return true;
+		}
 		// A touch while the options of an icon are shown can only pick
 		// an option or dismiss them.
 		if (pieView.inListMode() && !pieView.isShowingIconOptions() &&
@@ -165,12 +191,20 @@ public class HomeActivity extends Activity {
 		pieView = findViewById(R.id.pie);
 		searchInput = findViewById(R.id.search);
 		prefsButton = findViewById(R.id.preferences);
+		widgetLayout = findViewById(R.id.widgets);
+		widgetEditor = findViewById(R.id.widget_handles);
+		widgetEditorView = findViewById(R.id.widget_editor);
+		View widgetActions = findViewById(R.id.widget_actions);
+		ViewGroup.MarginLayoutParams widgetActionsParams =
+				(ViewGroup.MarginLayoutParams) widgetActions.getLayoutParams();
+		int widgetActionsMargin = widgetActionsParams.bottomMargin;
 
 		pageSwipe = new PageSwipe(pieView, new DrawerAndEditor());
 
 		initPieView();
 		initPrefsButton();
 		initSearchInput();
+		initWidgets();
 
 		ViewGroup.MarginLayoutParams prefsButtonParams =
 				(ViewGroup.MarginLayoutParams) prefsButton.getLayoutParams();
@@ -185,6 +219,10 @@ public class HomeActivity extends Activity {
 							0,
 							right,
 							bottom);
+					widgetLayout.setPadding(left, top, right, bottom);
+					widgetActionsParams.setMargins(left, 0, right,
+							widgetActionsMargin + bottom);
+					widgetActions.setLayoutParams(widgetActionsParams);
 					// Stay clear of a navigation bar at the side.
 					prefsButtonParams.leftMargin = leftMargin + left;
 					prefsButtonParams.rightMargin = rightMargin + right;
@@ -197,6 +235,16 @@ public class HomeActivity extends Activity {
 		// We may have been started with a request to pin a shortcut, e.g. when
 		// a browser adds a PWA to the home screen. No-op for regular launches.
 		PieLauncherApp.apps.acceptPinRequest(this, getIntent());
+		handleEditWidgets(getIntent());
+	}
+
+	@Override
+	protected void onActivityResult(int requestCode, int resultCode,
+			Intent data) {
+		if (widgetPicker == null ||
+				!widgetPicker.onActivityResult(requestCode, resultCode)) {
+			super.onActivityResult(requestCode, resultCode, data);
+		}
 	}
 
 	@Override
@@ -223,6 +271,10 @@ public class HomeActivity extends Activity {
 			PieLauncherApp.apps.acceptPinRequest(this, intent);
 			return;
 		}
+		if (handleEditWidgets(intent)) {
+			return;
+		}
+		hideWidgetEditor();
 		// Because this activity has the launch mode "singleTask", it'll get
 		// an onNewIntent() when the activity is re-launched.
 		if (intent != null &&
@@ -282,6 +334,18 @@ public class HomeActivity extends Activity {
 	protected void onStart() {
 		super.onStart();
 		setRequestedOrientation(prefs.getOrientation());
+		if (widgetLayout.isSupported()) {
+			updateWidgets();
+			PieLauncherApp.getWidgetHost(this).startListening();
+		}
+	}
+
+	@Override
+	protected void onStop() {
+		super.onStop();
+		if (widgetLayout.isSupported()) {
+			PieLauncherApp.getWidgetHost(this).stopListening();
+		}
 	}
 
 	@Override
@@ -424,6 +488,58 @@ public class HomeActivity extends Activity {
 					return false;
 			}
 		});
+	}
+
+	private void initWidgets() {
+		widgetEditor.setLayout(widgetLayout);
+		// Continue with the pie menu when a widget is held.
+		widgetLayout.setHoldListener(super::dispatchTouchEvent);
+		if (!widgetLayout.isSupported()) {
+			return;
+		}
+		pieView.setBackgroundListener(
+				alpha -> setAlpha(widgetLayout, alpha));
+		widgetPicker = new WidgetPicker(this, id -> {
+			widgetLayout.addWidget(id);
+			updateWidgets();
+			widgetEditor.selectLast();
+		});
+		findViewById(R.id.add_widget).setOnClickListener(
+				v -> widgetPicker.show());
+		findViewById(R.id.widgets_done).setOnClickListener(
+				v -> hideWidgetEditor());
+	}
+
+	private void updateWidgets() {
+		widgetLayout.update();
+		pieView.setKeepBackground(widgetLayout.hasWidgets());
+	}
+
+	private boolean handleEditWidgets(Intent intent) {
+		if (intent == null || !intent.getBooleanExtra(EDIT_WIDGETS, false) ||
+				!widgetLayout.isSupported()) {
+			return false;
+		}
+		// Don't open the editor again when the activity is recreated.
+		intent.removeExtra(EDIT_WIDGETS);
+		resetHomeState();
+		widgetLayout.removeUnavailable();
+		updateWidgets();
+		widgetEditor.select(null);
+		widgetEditorView.setVisibility(View.VISIBLE);
+		return true;
+	}
+
+	private boolean isEditingWidgets() {
+		return widgetEditorView.getVisibility() == View.VISIBLE;
+	}
+
+	private void hideWidgetEditor() {
+		if (isEditingWidgets()) {
+			widgetEditorView.setVisibility(View.GONE);
+			// All widgets may have been removed.
+			updateWidgets();
+		}
 	}
 
 	private boolean endsWithDoubleSpace(Editable e) {

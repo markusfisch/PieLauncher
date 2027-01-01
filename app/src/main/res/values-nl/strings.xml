@@ -151,4 +151,10 @@
 	<string name="activity_not_enabled">Activiteit niet ingeschakeld</string>
 	<string name="added_to_home_screen">%1$s toegevoegd</string>
 	<string name="removed_from_home_screen">%1$s verwijderd</string>
+	<string name="widgets">Widgets</string>
+	<string name="edit_widgets"><big><font color="#ffffff">Widgets</font></big>\nWidgets toevoegen aan het startscherm</string>
+	<string name="add_widget">Widget toevoegen</string>
+	<string name="cannot_add_widget">Deze widget kan niet worden toegevoegd</string>
+	<string name="tip_no_widgets">Tik op + om een widget toe te voegen</string>
+	<string name="done">Klaar</string>
 </resources>

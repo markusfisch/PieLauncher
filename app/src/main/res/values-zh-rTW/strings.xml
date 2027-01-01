@@ -151,4 +151,10 @@
 	<string name="activity_not_enabled">未啟用此活動\n</string>
 	<string name="added_to_home_screen">已新增 %1$s</string>
 	<string name="removed_from_home_screen">已移除 %1$s</string>
+	<string name="widgets">小工具</string>
+	<string name="edit_widgets"><big><font color="#ffffff">小工具</font></big>\n在主畫面上新增小工具</string>
+	<string name="add_widget">新增小工具</string>
+	<string name="cannot_add_widget">無法新增此小工具</string>
+	<string name="tip_no_widgets">輕觸 + 新增小工具</string>
+	<string name="done">完成</string>
 </resources>

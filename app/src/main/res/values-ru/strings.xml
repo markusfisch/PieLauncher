@@ -151,4 +151,10 @@
 	<string name="activity_not_enabled">Деятельность не включена</string>
 	<string name="added_to_home_screen">%1$s добавлено</string>
 	<string name="removed_from_home_screen">%1$s удалено</string>
+	<string name="widgets">Виджеты</string>
+	<string name="edit_widgets"><big><font color="#ffffff">Виджеты</font></big>\nДобавить виджеты на главный экран</string>
+	<string name="add_widget">Добавить виджет</string>
+	<string name="cannot_add_widget">Не удалось добавить этот виджет</string>
+	<string name="tip_no_widgets">Нажмите +, чтобы добавить виджет</string>
+	<string name="done">Готово</string>
 </resources>

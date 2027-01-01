@@ -151,4 +151,10 @@
 	<string name="activity_not_enabled">Activité non activée</string>
 	<string name="added_to_home_screen">%1$s ajouté</string>
 	<string name="removed_from_home_screen">%1$s supprimé</string>
+	<string name="widgets">Widgets</string>
+	<string name="edit_widgets"><big><font color="#ffffff">Widgets</font></big>\nAjouter des widgets à l’écran d’accueil</string>
+	<string name="add_widget">Ajouter un widget</string>
+	<string name="cannot_add_widget">Impossible d’ajouter ce widget</string>
+	<string name="tip_no_widgets">Appuyez sur + pour ajouter un widget</string>
+	<string name="done">Terminé</string>
 </resources>

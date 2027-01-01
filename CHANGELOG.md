@@ -9,6 +9,7 @@
 * Swipe left in the app drawer to open the pie editor
 * Start with six instead of eight icons in the initial pie menu
 * Show more columns in the app drawer on wide screens
+* Add support for widgets on the home screen
 
 ## 1.29.0
 * Add an option to show app shortcuts in search

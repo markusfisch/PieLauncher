@@ -151,4 +151,10 @@
 	<string name="activity_not_enabled">活动未启用</string>
 	<string name="added_to_home_screen">已添加 %1$s</string>
 	<string name="removed_from_home_screen">已移除 %1$s</string>
+	<string name="widgets">小部件</string>
+	<string name="edit_widgets"><big><font color="#ffffff">小部件</font></big>\n在主屏幕上添加小部件</string>
+	<string name="add_widget">添加小部件</string>
+	<string name="cannot_add_widget">无法添加此小部件</string>
+	<string name="tip_no_widgets">点按 + 添加小部件</string>
+	<string name="done">完成</string>
 </resources>

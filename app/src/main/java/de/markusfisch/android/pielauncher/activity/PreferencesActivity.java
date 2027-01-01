@@ -23,6 +23,7 @@ import java.util.Set;
 
 import de.markusfisch.android.pielauncher.R;
 import de.markusfisch.android.pielauncher.app.PieLauncherApp;
+import de.markusfisch.android.pielauncher.content.WidgetHost;
 import de.markusfisch.android.pielauncher.graphics.BackgroundBlur;
 import de.markusfisch.android.pielauncher.graphics.ToolbarBackground;
 import de.markusfisch.android.pielauncher.os.BatteryOptimization;
@@ -41,7 +42,7 @@ public class PreferencesActivity extends Activity {
 					R.string.category_appearance,
 					R.string.orientation,
 					R.string.darken_background,
-					R.string.icon_pack),
+					R.string.widgets),
 			new Section(R.id.section_pie_menu,
 					R.id.pie_menu,
 					R.string.category_pie_menu,
@@ -247,6 +248,13 @@ public class PreferencesActivity extends Activity {
 		findViewById(R.id.hidden_apps).setOnClickListener((view) -> {
 			HiddenAppsActivity.start(this);
 		});
+		View editWidgets = findViewById(R.id.edit_widgets);
+		if (WidgetHost.SUPPORTED) {
+			editWidgets.setOnClickListener(
+					(view) -> HomeActivity.editWidgets(this));
+		} else {
+			editWidgets.setVisibility(View.GONE);
+		}
 	}
 
 	private void initPreferences() {

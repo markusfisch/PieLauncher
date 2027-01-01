@@ -151,4 +151,10 @@
 	<string name="activity_not_enabled">النشاط غير مفعّل\n</string>
 	<string name="added_to_home_screen">تمت إضافة %1$s</string>
 	<string name="removed_from_home_screen">تمت إزالة %1$s</string>
+	<string name="widgets">الأدوات</string>
+	<string name="edit_widgets"><big><font color="#ffffff">الأدوات</font></big>\nإضافة أدوات إلى الشاشة الرئيسية</string>
+	<string name="add_widget">إضافة أداة</string>
+	<string name="cannot_add_widget">لا يمكن إضافة هذه الأداة</string>
+	<string name="tip_no_widgets">اضغط على + لإضافة أداة</string>
+	<string name="done">تم</string>
 </resources>
