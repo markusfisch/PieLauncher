@@ -101,7 +101,8 @@ public class WidgetLayout extends ViewGroup {
 			return;
 		}
 		Point size = getInitialSize(info);
-		widgets.add(new Widgets.Widget(id, .5f, .25f, size.x, size.y));
+		widgets.add(id, size.x, size.y,
+				toDp(getAvailableWidth()), toDp(getAvailableHeight()));
 		update();
 	}
 

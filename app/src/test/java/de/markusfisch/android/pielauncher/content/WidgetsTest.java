@@ -60,4 +60,44 @@ public class WidgetsTest {
 				DELTA);
 		assertEquals(kept, Widgets.getShare(1, SIZE, SIZE, kept), DELTA);
 	}
+
+	@Test
+	public void newWidgetsDontCoverOthers() {
+		int width = AVAILABLE / 2;
+		int height = AVAILABLE / 4;
+		List<Widgets.Widget> widgets = new ArrayList<>();
+		for (int i = 0; i < 3; ++i) {
+			widgets.add(place(widgets, width, height));
+		}
+		for (Widgets.Widget a : widgets) {
+			for (Widgets.Widget b : widgets) {
+				assertTrue(a == b || areApart(a, b));
+			}
+		}
+	}
+
+	@Test
+	public void newWidgetIsAtTheDefaultPositionIfThereIsNoFreeSpace() {
+		List<Widgets.Widget> widgets = new ArrayList<>();
+		Widgets.Widget first = place(widgets, SIZE, SIZE);
+		widgets.add(new Widgets.Widget(1, 0f, 0f, AVAILABLE, AVAILABLE));
+		Widgets.Widget covering = place(widgets, SIZE, SIZE);
+		assertEquals(first.x, covering.x, DELTA);
+		assertEquals(first.y, covering.y, DELTA);
+	}
+
+	private static Widgets.Widget place(List<Widgets.Widget> widgets,
+			int width, int height) {
+		return Widgets.place(widgets, widgets.size(), width, height,
+				AVAILABLE, AVAILABLE);
+	}
+
+	private static boolean areApart(Widgets.Widget a, Widgets.Widget b) {
+		int ax = Widgets.getOffset(a.x, a.width, AVAILABLE);
+		int ay = Widgets.getOffset(a.y, a.height, AVAILABLE);
+		int bx = Widgets.getOffset(b.x, b.width, AVAILABLE);
+		int by = Widgets.getOffset(b.y, b.height, AVAILABLE);
+		return ax + a.width <= bx || bx + b.width <= ax ||
+				ay + a.height <= by || by + b.height <= ay;
+	}
 }
