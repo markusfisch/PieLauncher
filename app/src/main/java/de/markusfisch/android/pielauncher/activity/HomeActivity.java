@@ -15,6 +15,7 @@ import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -171,14 +172,24 @@ public class HomeActivity extends Activity {
 		initPrefsButton();
 		initSearchInput();
 
+		ViewGroup.MarginLayoutParams prefsButtonParams =
+				(ViewGroup.MarginLayoutParams) prefsButton.getLayoutParams();
+		int leftMargin = prefsButtonParams.leftMargin;
+		int rightMargin = prefsButtonParams.rightMargin;
 		SystemBars.listenForWindowInsets(pieView,
-				(left, top, right, bottom) -> pieView.setPadding(
-						left,
-						// Never set a top padding because the list should
-						// appear under the status bar.
-						0,
-						right,
-						bottom));
+				(left, top, right, bottom) -> {
+					pieView.setPadding(
+							left,
+							// Never set a top padding because the list should
+							// appear under the status bar.
+							0,
+							right,
+							bottom);
+					// Stay clear of a navigation bar at the side.
+					prefsButtonParams.leftMargin = leftMargin + left;
+					prefsButtonParams.rightMargin = rightMargin + right;
+					prefsButton.setLayoutParams(prefsButtonParams);
+				});
 
 		immersiveMode = prefs.getImmersiveMode();
 		SystemBars.setTransparentSystemBars(getWindow(), immersiveMode);
