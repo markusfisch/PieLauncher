@@ -30,6 +30,9 @@ start:
 uninstall:
 	adb $(TARGET) uninstall $(PACKAGE).debug
 
+clear:
+	adb shell pm clear $(PACKAGE).debug
+
 meminfo:
 	adb shell dumpsys meminfo $(PACKAGE).debug
 
