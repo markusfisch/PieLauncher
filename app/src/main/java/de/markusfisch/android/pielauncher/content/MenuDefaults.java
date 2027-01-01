@@ -19,29 +19,35 @@ import de.markusfisch.android.pielauncher.content.Apps.AppIcon;
 public class MenuDefaults {
 	// Required to resolve the default calendar app but never shown.
 	private static final String DUMMY_EVENT_TITLE = "dummy";
+	private static final int INITIAL_ICONS = 6;
 
 	public static void createInitialMenu(
 			List<AppIcon> menu,
 			Map<LauncherItemKey, AppIcon> allApps,
 			PackageManager pm) {
+		// Most important first because only the first ones are used. The
+		// later ones step in for apps that are missing.
 		Intent[] intents = new Intent[]{
 				new Intent(Intent.ACTION_VIEW, Uri.parse("http://")),
 				new Intent(Intent.ACTION_DIAL),
 				new Intent(Intent.ACTION_SENDTO, Uri.parse("sms:")),
-				new Intent(Intent.ACTION_PICK,
-						MediaStore.Images.Media.EXTERNAL_CONTENT_URI),
+				new Intent(MediaStore.ACTION_IMAGE_CAPTURE),
 				new Intent(Intent.ACTION_VIEW, Uri.parse("geo:47.6,-122.3")),
+				new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")),
 				new Intent(Intent.ACTION_VIEW, Uri.parse("google.streetview:cbll=46.414382,10.013988"))
 						.setPackage("com.google.android.apps.maps"),
-				getCalendarIntent(),
-				new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")),
-				new Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+				new Intent(Intent.ACTION_PICK,
+						MediaStore.Images.Media.EXTERNAL_CONTENT_URI),
+				getCalendarIntent()
 		};
 		UserHandle userHandle = AppLauncher.HAS_LAUNCHER_APP
 				? Process.myUserHandle()
 				: null;
 		ArrayList<LauncherItemKey> defaults = new ArrayList<>();
 		for (Intent intent : intents) {
+			if (menu.size() >= INITIAL_ICONS) {
+				break;
+			}
 			LauncherItemKey defaultItemKey = resolveDefaultAppForIntent(
 					pm, intent, userHandle);
 			if (defaultItemKey == null) {
@@ -68,7 +74,7 @@ public class MenuDefaults {
 			}
 		}
 
-		fillMenu(menu, allApps, defaults, 8);
+		fillMenu(menu, allApps, defaults, INITIAL_ICONS);
 	}
 
 	public static void createMenuForPopularApps(
