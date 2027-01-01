@@ -47,6 +47,7 @@ public class Preferences {
 	public static final int DARKEN_BACKGROUND_NONE = 0;
 	public static final int DARKEN_BACKGROUND_LIGHT = 1;
 	public static final int DARKEN_BACKGROUND_HEAVY = 2;
+	public static final int DARKEN_BACKGROUND_VERY_HEAVY = 3;
 	public static final int IMMERSIVE_MODE_DISABLED = 0;
 	public static final int IMMERSIVE_MODE_STATUS_BAR = 1;
 	public static final int IMMERSIVE_MODE_NAVIGATION_BAR = 2;

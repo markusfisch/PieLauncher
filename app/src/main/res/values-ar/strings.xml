@@ -20,6 +20,7 @@
 	<string name="orientation_user">تلقائي</string>
 	<string name="darken_background">تغميق الخلفية</string>
 	<string name="darken_background_yes">شديد (افتراضي)</string>
+	<string name="darken_background_very_heavy">شديد جدًا</string>
 	<string name="darken_background_light">خفيف</string>
 	<string name="darken_background_no">بدون</string>
 	<string name="blur_background">تمويه الخلفية</string>

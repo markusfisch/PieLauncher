@@ -20,6 +20,7 @@
 	<string name="orientation_user">自動</string>
 	<string name="darken_background">背景變暗</string>
 	<string name="darken_background_yes">深（預設）</string>
+	<string name="darken_background_very_heavy">很深</string>
 	<string name="darken_background_light">淺</string>
 	<string name="darken_background_no">無</string>
 	<string name="blur_background">背景模糊</string>

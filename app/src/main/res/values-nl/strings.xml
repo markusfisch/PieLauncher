@@ -20,6 +20,7 @@
 	<string name="orientation_user">Automatisch</string>
 	<string name="darken_background">Donkere achtergrond</string>
 	<string name="darken_background_yes">Sterk (standaard)</string>
+	<string name="darken_background_very_heavy">Zeer sterk</string>
 	<string name="darken_background_light">Licht</string>
 	<string name="darken_background_no">Geen</string>
 	<string name="blur_background">Vage achtergrond</string>

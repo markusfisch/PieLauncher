@@ -20,6 +20,7 @@
 	<string name="orientation_user">Авто</string>
 	<string name="darken_background">Затемнити фон</string>
 	<string name="darken_background_yes">Сильне (за замовчуванням)</string>
+	<string name="darken_background_very_heavy">Дуже сильне</string>
 	<string name="darken_background_light">Легке</string>
 	<string name="darken_background_no">Немає</string>
 	<string name="blur_background">Розмити фон</string>

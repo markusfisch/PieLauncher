@@ -20,6 +20,7 @@
 	<string name="orientation_user">Automático</string>
 	<string name="darken_background">Escurecer plano de fundo</string>
 	<string name="darken_background_yes">Forte (Padrão)</string>
+	<string name="darken_background_very_heavy">Muito forte</string>
 	<string name="darken_background_light">Leve</string>
 	<string name="darken_background_no">Nenhum</string>
 	<string name="blur_background">Desfocar plano de fundo</string>

@@ -20,6 +20,7 @@
 	<string name="orientation_user">自动</string>
 	<string name="darken_background">使背景变暗</string>
 	<string name="darken_background_yes">强烈（默认）</string>
+	<string name="darken_background_very_heavy">非常强烈</string>
 	<string name="darken_background_light">轻微</string>
 	<string name="darken_background_no">无</string>
 	<string name="blur_background">模糊背景</string>

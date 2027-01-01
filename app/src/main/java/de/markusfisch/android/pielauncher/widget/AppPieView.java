@@ -3642,8 +3642,12 @@ public class AppPieView extends View {
 
 	private void darkenBackground(Canvas canvas, float f) {
 		int max = (translucentBackgroundColor >> 24) & 0xff;
-		if (mode == MODE_PIE && prefs.darkenBackground() ==
-				Preferences.DARKEN_BACKGROUND_LIGHT) {
+		int level = prefs.darkenBackground();
+		if (level == Preferences.DARKEN_BACKGROUND_VERY_HEAVY) {
+			// Let only half as much of the background through.
+			max += (0xff - max) / 2;
+		} else if (mode == MODE_PIE &&
+				level == Preferences.DARKEN_BACKGROUND_LIGHT) {
 			max /= 2;
 		}
 		int alpha = Math.round(f * max);

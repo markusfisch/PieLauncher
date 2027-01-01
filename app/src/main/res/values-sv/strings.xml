@@ -20,6 +20,7 @@
 	<string name="orientation_user">Auto</string>
 	<string name="darken_background">Gör bakgrunden mörkare</string>
 	<string name="darken_background_yes">Kraftig (standard)</string>
+	<string name="darken_background_very_heavy">Mycket kraftig</string>
 	<string name="darken_background_light">Lätt</string>
 	<string name="darken_background_no">Ingen</string>
 	<string name="blur_background">Gör bakgrunden oskarp</string>

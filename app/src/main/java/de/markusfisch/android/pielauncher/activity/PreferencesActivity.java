@@ -632,6 +632,8 @@ public class PreferencesActivity extends Activity {
 				R.string.darken_background_light);
 		map.put(Preferences.DARKEN_BACKGROUND_HEAVY,
 				R.string.darken_background_yes);
+		map.put(Preferences.DARKEN_BACKGROUND_VERY_HEAVY,
+				R.string.darken_background_very_heavy);
 		return map;
 	}
 

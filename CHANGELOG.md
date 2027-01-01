@@ -10,6 +10,7 @@
 * Start with six instead of eight icons in the initial pie menu
 * Show more columns in the app drawer on wide screens
 * Add support for widgets on the home screen
+* Add an option to darken the background very heavily
 
 ## 1.29.0
 * Add an option to show app shortcuts in search

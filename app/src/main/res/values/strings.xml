@@ -20,6 +20,7 @@
 	<string name="orientation_user">Auto</string>
 	<string name="darken_background">Darken background</string>
 	<string name="darken_background_yes">Heavy (Default)</string>
+	<string name="darken_background_very_heavy">Very heavy</string>
 	<string name="darken_background_light">Light</string>
 	<string name="darken_background_no">None</string>
 	<string name="blur_background">Blur background</string>
