@@ -100,6 +100,7 @@ public class AppPieView extends View {
 	private static final float CHIP_SLIDE = .75f;
 	private static final float UNAVAILABLE_CHIP_ALPHA = .4f;
 	private static final int MAX_VISIBLE_APP_SHORTCUTS = 4;
+	private static final int DEFAULT_COLUMNS = 5;
 	private static final int ICON_OPTION_ADD = 0;
 	private static final int ICON_OPTION_INFO = 1;
 	private static final int ICON_OPTION_HIDE = 2;
@@ -190,6 +191,7 @@ public class AppPieView extends View {
 	private final int iconSize;
 	private final int iconTextPadding;
 	private final int spaceBetween;
+	private final int wideColumnWidth;
 	private final int iconLaunchFirstHalf;
 	private final int appShortcutHeight;
 	private final int appShortcutIconSize;
@@ -340,6 +342,7 @@ public class AppPieView extends View {
 		iconSize = Math.round(48f * dp);
 		iconTextPadding = Math.round(12f * dp);
 		spaceBetween = Math.round(4f * dp);
+		wideColumnWidth = Math.round(100f * dp);
 		appShortcutHeight = Math.round(48f * dp);
 		appShortcutIconSize = Math.round(32f * dp);
 		appShortcutsVerticalPadding = listPadding -
@@ -2605,7 +2608,10 @@ public class AppPieView extends View {
 		// Manually draw an icon grid because GridView doesn't perform too
 		// well on low-end devices and doing it manually gives us more control.
 		int innerWidth = viewWidth - listPadding * 2;
-		int columns = Math.min(5, innerWidth / (iconSize + spaceBetween));
+		int columns = Math.min(DEFAULT_COLUMNS,
+				innerWidth / (iconSize + spaceBetween));
+		// Add more columns if there would be too much space between them.
+		columns = Math.max(columns, innerWidth / wideColumnWidth);
 		if (columns < 1) {
 			return false;
 		}
