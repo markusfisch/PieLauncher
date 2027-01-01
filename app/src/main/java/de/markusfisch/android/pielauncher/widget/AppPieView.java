@@ -2607,7 +2607,9 @@ public class AppPieView extends View {
 
 		// Manually draw an icon grid because GridView doesn't perform too
 		// well on low-end devices and doing it manually gives us more control.
-		int innerWidth = viewWidth - listPadding * 2;
+		// Stay clear of a navigation bar at the side.
+		int left = getPaddingLeft() + listPadding;
+		int innerWidth = viewWidth - left - getPaddingRight() - listPadding;
 		int columns = Math.min(DEFAULT_COLUMNS,
 				innerWidth / (iconSize + spaceBetween));
 		// Add more columns if there would be too much space between them.
@@ -2621,7 +2623,7 @@ public class AppPieView extends View {
 				: 0);
 		int cellWidth = innerWidth / columns;
 		int cellHeight = iconAndTextHeight + iconTextPadding * 2;
-		int wrapX = listPadding + cellWidth * columns;
+		int wrapX = left + cellWidth * columns;
 		int size = getIconCount();
 
 		// Calculate boundaries and offsets.
@@ -2633,7 +2635,7 @@ public class AppPieView extends View {
 		int scrollY = getScrollY() + pageListScrollY;
 		int viewTop = scrollY - cellHeight;
 		int viewBottom = scrollY + viewHeight;
-		int x = listPadding;
+		int x = left;
 		int y = searchInputHeight + listPadding;
 
 		// Slide in/out animation.
@@ -2697,12 +2699,12 @@ public class AppPieView extends View {
 			}
 			x += cellWidth;
 			if (x >= wrapX) {
-				x = listPadding;
+				x = left;
 				y += cellHeight;
 			}
 		}
 
-		int maxHeight = y + listPadding + (x > listPadding ? cellHeight : 0);
+		int maxHeight = y + listPadding + (x > left ? cellHeight : 0);
 		// Make sure the last row can be scrolled above the app shortcuts.
 		maxHeight += shortcutsHeight;
 		int bottomInset = shortcutsHeight > 0
