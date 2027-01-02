@@ -405,7 +405,10 @@ public class HomeActivity extends Activity {
 
 			@Override
 			public void onScrollList(int y, boolean isScrolling) {
-				if (isScrolling && y != 0) {
+				// The position is negative when a fling goes over the top.
+				if (y <= 0) {
+					restoreListButton();
+				} else if (isScrolling) {
 					hideKeyboardAndListButton();
 				}
 				searchInput.setBackgroundColor(
@@ -414,7 +417,11 @@ public class HomeActivity extends Activity {
 
 			@Override
 			public void onDragDown(float alpha) {
-				hideKeyboardAndListButton();
+				if (alpha < 1f) {
+					hideKeyboardAndListButton();
+				} else {
+					restoreListButton();
+				}
 				searchInput.setBackgroundColor(0);
 				setAlpha(searchInput, alpha);
 			}
@@ -632,6 +639,13 @@ public class HomeActivity extends Activity {
 		if (!pageSwipe.swipeTo(PageSwipe.FIRST_PAGE)) {
 			pieView.endEditMode(true);
 			showDrawer();
+		}
+	}
+
+	// Show the button again when it isn't in the way anymore.
+	private void restoreListButton() {
+		if (isSearchVisible() && searchInput.length() == 0) {
+			listButton.setVisibility(View.VISIBLE);
 		}
 	}
 
