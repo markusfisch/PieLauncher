@@ -703,10 +703,10 @@ public class PreferencesActivity extends Activity {
 
 	private static Map<Integer, Integer> getMenuNumbersOptions() {
 		Map<Integer, Integer> map = new LinkedHashMap<>();
-		map.put(Preferences.MENU_NUMBERS_LARGE,
-				R.string.show_menu_numbers_large);
 		map.put(Preferences.MENU_NUMBERS_SMALL,
 				R.string.show_menu_numbers_small);
+		map.put(Preferences.MENU_NUMBERS_LARGE,
+				R.string.show_menu_numbers_large);
 		map.put(Preferences.MENU_NUMBERS_NONE,
 				R.string.show_menu_numbers_no);
 		return map;

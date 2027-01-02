@@ -106,8 +106,8 @@
 	<string name="additional_touch_menu_default">旋轉選單（預設）</string>
 	<string name="circle_swaps_menus">繞圈切換選單</string>
 	<string name="show_menu_numbers">在主畫面顯示選單編號</string>
-	<string name="show_menu_numbers_large">大（預設）</string>
-	<string name="show_menu_numbers_small">小</string>
+	<string name="show_menu_numbers_small">小（預設）</string>
+	<string name="show_menu_numbers_large">大</string>
 	<string name="show_menu_numbers_no">否</string>
 	<string name="alternate_menu_none">否（預設）</string>
 	<string name="alternate_menu_secondary">次要選單</string>

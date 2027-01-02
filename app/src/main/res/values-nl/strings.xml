@@ -102,8 +102,8 @@
 	<string name="additional_touch_menu_default">Draait het menu (Standaard)</string>
 	<string name="circle_swaps_menus">Omcirkelen wisselt menu\'s</string>
 	<string name="show_menu_numbers">Menunummers op het startscherm</string>
-	<string name="show_menu_numbers_large">Groot (standaard)</string>
-	<string name="show_menu_numbers_small">Klein</string>
+	<string name="show_menu_numbers_small">Klein (standaard)</string>
+	<string name="show_menu_numbers_large">Groot</string>
 	<string name="show_menu_numbers_no">Nee</string>
 	<string name="alternate_menu_none">Nee (standaard)</string>
 	<string name="alternate_menu_secondary">Secundair menu</string>

@@ -136,7 +136,7 @@ public class Preferences {
 	private int splitPieMenu = ALTERNATE_MENU_NONE;
 	private int additionalTouchMenu = ALTERNATE_MENU_NONE;
 	private int circleSwapsMenus = ALTERNATE_MENU_NONE;
-	private int menuNumbers = MENU_NUMBERS_LARGE;
+	private int menuNumbers = MENU_NUMBERS_SMALL;
 
 	public Preferences(Context context) {
 		Context appContext = context.getApplicationContext();

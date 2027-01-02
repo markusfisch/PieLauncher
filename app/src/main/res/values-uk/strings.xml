@@ -102,8 +102,8 @@
 	<string name="additional_touch_menu_default">Обертає меню (Типово)</string>
 	<string name="circle_swaps_menus">Обведення колом перемикає меню</string>
 	<string name="show_menu_numbers">Номери меню на головному екрані</string>
-	<string name="show_menu_numbers_large">Великі (за замовчуванням)</string>
-	<string name="show_menu_numbers_small">Малі</string>
+	<string name="show_menu_numbers_small">Малі (за замовчуванням)</string>
+	<string name="show_menu_numbers_large">Великі</string>
 	<string name="show_menu_numbers_no">Ні</string>
 	<string name="alternate_menu_none">Ні (за замовчуванням)</string>
 	<string name="alternate_menu_secondary">Вторинне меню</string>

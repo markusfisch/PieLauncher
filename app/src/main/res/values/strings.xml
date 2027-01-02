@@ -106,8 +106,8 @@
 	<string name="additional_touch_menu_default">Rotates menu (Default)</string>
 	<string name="circle_swaps_menus">Circling swaps menus</string>
 	<string name="show_menu_numbers">Menu numbers on home screen</string>
-	<string name="show_menu_numbers_large">Large (Default)</string>
-	<string name="show_menu_numbers_small">Small</string>
+	<string name="show_menu_numbers_small">Small (Default)</string>
+	<string name="show_menu_numbers_large">Large</string>
 	<string name="show_menu_numbers_no">No</string>
 	<string name="alternate_menu_none">No (Default)</string>
 	<string name="alternate_menu_secondary">Secondary menu</string>

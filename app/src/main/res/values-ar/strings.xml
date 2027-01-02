@@ -106,8 +106,8 @@
 	<string name="additional_touch_menu_default">تدوير القائمة (افتراضي)</string>
 	<string name="circle_swaps_menus">رسم دائرة يبدّل القوائم</string>
 	<string name="show_menu_numbers">أرقام القوائم على الشاشة الرئيسية</string>
-	<string name="show_menu_numbers_large">كبيرة (افتراضي)</string>
-	<string name="show_menu_numbers_small">صغيرة</string>
+	<string name="show_menu_numbers_small">صغيرة (افتراضي)</string>
+	<string name="show_menu_numbers_large">كبيرة</string>
 	<string name="show_menu_numbers_no">لا</string>
 	<string name="alternate_menu_none">لا (افتراضي)</string>
 	<string name="alternate_menu_secondary">القائمة الثانوية</string>

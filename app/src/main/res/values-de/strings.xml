@@ -102,8 +102,8 @@
 	<string name="additional_touch_menu_default">Rotiert Menu (Standard)</string>
 	<string name="circle_swaps_menus">Umkreisen wechselt Menus</string>
 	<string name="show_menu_numbers">Menu-Nummern auf dem Startbildschirm</string>
-	<string name="show_menu_numbers_large">Groß (Standard)</string>
-	<string name="show_menu_numbers_small">Klein</string>
+	<string name="show_menu_numbers_small">Klein (Standard)</string>
+	<string name="show_menu_numbers_large">Groß</string>
 	<string name="show_menu_numbers_no">Nein</string>
 	<string name="alternate_menu_none">Nein (Standard)</string>
 	<string name="alternate_menu_secondary">Sekundäres Menu</string>
