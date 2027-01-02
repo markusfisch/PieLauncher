@@ -2155,6 +2155,9 @@ public class AppPieView extends View {
 			case Preferences.OPEN_LIST_WITH_ICON:
 				result = openList =
 						PieLauncherApp.apps.isDrawerIcon(appIcon);
+				if (tapFlags.wasTap && !canReachDrawerIcon()) {
+					openList = true;
+				}
 				break;
 			case Preferences.OPEN_LIST_WITH_LONG_PRESS:
 				openList = tapFlags.longPress;
@@ -2179,6 +2182,30 @@ public class AppPieView extends View {
 			result = true;
 		}
 		return result;
+	}
+
+	// The icon may be in a menu that can't be switched to anymore because
+	// the settings have changed. There must always be a way to open the list.
+	private boolean canReachDrawerIcon() {
+		for (int i = menus.size(); i-- > 0; ) {
+			for (Apps.AppIcon icon : menus.get(i)) {
+				if (PieLauncherApp.apps.isDrawerIcon(icon)) {
+					return canReachMenu(i);
+				}
+			}
+		}
+		return false;
+	}
+
+	private boolean canReachMenu(int index) {
+		return index == Menus.PRIMARY ||
+				prefs.circleSwapsMenus() ==
+						Preferences.ALTERNATE_MENU_SECONDARY ||
+				prefs.additionalTouchMenu() ==
+						Preferences.ALTERNATE_MENU_SECONDARY ||
+				prefs.menuNumbers() == Preferences.MENU_NUMBERS_LARGE ||
+				(index == Menus.SECONDARY && prefs.splitPieMenu() ==
+						Preferences.ALTERNATE_MENU_SECONDARY);
 	}
 
 	private boolean performListAction(Context context, Point at) {
@@ -2223,7 +2250,7 @@ public class AppPieView extends View {
 
 	private boolean performEditAction(Context context) {
 		if (grabbedIcon != null) {
-			int chip = getMenuChipForGrabbedIcon();
+			int chip = getMenuChipAt(touch.x, touch.y);
 			if (chip > -1) {
 				dropOnMenuChip(chip);
 				return true;
@@ -2357,6 +2384,8 @@ public class AppPieView extends View {
 	private void removeIconFromPie(Apps.AppIcon icon, boolean isDrawerIcon) {
 		if (isDrawerIcon) {
 			prefs.setOpenListWith(Preferences.OPEN_LIST_WITH_TAP);
+			// It may have been put back into another menu.
+			menus.removeIcon(icon);
 		}
 		if (originMenu != null) {
 			// The icon is already gone from the menu it was taken from.
@@ -3052,9 +3081,7 @@ public class AppPieView extends View {
 			drawAction(canvas, PieLauncherApp.iconPack.hasPacks()
 					? iconEdit : iconHide, iconCenterRect, r);
 			drawAction(canvas, iconDetails, iconEndRect, r);
-			if (canChangeMenu()) {
-				drawMenuChips(canvas, f, Float.MAX_VALUE, false, false);
-			}
+			drawMenuChips(canvas, f, Float.MAX_VALUE, false, false);
 		} else {
 			drawAction(canvas, iconChangeTwist, iconChangeTwistRect);
 			drawAction(canvas, iconChangeIconScale, iconChangeIconScaleRect);
@@ -3187,20 +3214,11 @@ public class AppPieView extends View {
 		return index < menus.size() && !menus.get(index).isEmpty();
 	}
 
-	// The drawer icon always belongs to the primary menu.
-	private boolean canChangeMenu() {
-		return !PieLauncherApp.apps.isDrawerIcon(grabbedIcon);
-	}
-
-	private int getMenuChipForGrabbedIcon() {
-		return canChangeMenu() ? getMenuChipAt(touch.x, touch.y) : -1;
-	}
-
 	// Open the menu when the grabbed icon is held over its number.
 	// Returns true while waiting for that.
 	private boolean hoverMenuChips() {
 		long now = SystemClock.uptimeMillis();
-		int chip = getMenuChipForGrabbedIcon();
+		int chip = getMenuChipAt(touch.x, touch.y);
 		if (chip != hoveredChip) {
 			hoveredChip = chip;
 			hoveredChipAt = now;

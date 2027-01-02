@@ -145,7 +145,7 @@ public class Menus implements Iterable<MenuItems> {
 		}
 	}
 
-	void removeIcon(Apps.AppIcon icon) {
+	public void removeIcon(Apps.AppIcon icon) {
 		for (MenuItems menu : menus) {
 			menu.remove(icon);
 		}

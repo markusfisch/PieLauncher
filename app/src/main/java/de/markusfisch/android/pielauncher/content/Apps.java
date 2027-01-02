@@ -440,7 +440,7 @@ public class Apps {
 			removePackage(newApps.values(), packageRestriction,
 					userRestriction, false);
 			// No need to remove the package from the menus because the
-			// menu will be re-created by getPrimaryMenu() after indexing.
+			// menu will be re-created by compileMenus() after indexing.
 		}
 		PieLauncherApp.getDatabase(appContext).execute(() -> {
 			try {
@@ -761,12 +761,29 @@ public class Apps {
 
 	private Menus compileMenus(Context context, AppSnapshot newApps) {
 		Database database = PieLauncherApp.getDatabase(context);
+		AppIcon drawerIcon = null;
+		if (PieLauncherApp.getPrefs(context).openListWith() ==
+				Preferences.OPEN_LIST_WITH_ICON) {
+			drawerIcon = addDrawerIcon(context, newApps);
+		} else {
+			drawerPackageName = null;
+		}
 		List<MenuItems> items = new ArrayList<>();
-		items.add(getPrimaryMenu(context, newApps,
-				PieLauncherApp.getPrefs(context).openListWith() ==
-						Preferences.OPEN_LIST_WITH_ICON));
-		for (int i = Menus.SECONDARY; i < Menus.MAX_MENUS; ++i) {
+		for (int i = Menus.PRIMARY; i < Menus.MAX_MENUS; ++i) {
 			items.add(database.restoreMenu(Menus.getName(i), newApps));
+		}
+		MenuItems primary = items.get(Menus.PRIMARY);
+		if (drawerIcon != null) {
+			if (!containsIcon(items, drawerIcon)) {
+				primary.add(0, drawerIcon);
+			}
+			// The icon is only for the menus.
+			removePackage(newApps.values(), drawerPackageName, null, false);
+		}
+		if (primary.isEmpty() && !primary.hasUnavailableItems()) {
+			MenuDefaults.createInitialMenu(primary, newApps,
+					context.getPackageManager());
+			database.storeMenu(Menus.getName(Menus.PRIMARY), primary);
 		}
 		return new Menus(items);
 	}
@@ -1019,29 +1036,13 @@ public class Apps {
 		return appIcon;
 	}
 
-	private MenuItems getPrimaryMenu(Context context,
-			AppSnapshot allApps,
-			boolean useDrawerIcon) {
-		AppIcon drawerIcon = useDrawerIcon
-				? addDrawerIcon(context, allApps)
-				: null;
-		Database database = PieLauncherApp.getDatabase(context);
-		String name = Menus.getName(Menus.PRIMARY);
-		MenuItems menu = database.restoreMenu(name, allApps);
-		if (drawerIcon != null) {
-			if (!menu.contains(drawerIcon)) {
-				menu.add(0, drawerIcon);
+	private static boolean containsIcon(List<MenuItems> menus, AppIcon icon) {
+		for (MenuItems menu : menus) {
+			if (menu.contains(icon)) {
+				return true;
 			}
-			removePackage(allApps.values(), drawerPackageName, null, false);
-		} else {
-			drawerPackageName = null;
 		}
-		if (menu.isEmpty() && !menu.hasUnavailableItems()) {
-			MenuDefaults.createInitialMenu(menu, allApps,
-					context.getPackageManager());
-			database.storeMenu(name, menu);
-		}
-		return menu;
+		return false;
 	}
 
 	private AppIcon addDrawerIcon(

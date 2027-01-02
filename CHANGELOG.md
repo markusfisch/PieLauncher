@@ -15,6 +15,7 @@
 * Replace the taps with two and four fingers to open the app drawer with a
   two-finger tap at the edge because they could lock users out
 * Open the settings from the app info of the system
+* The icon that opens the app drawer can be in any pie menu
 
 ## 1.29.0
 * Add an option to show app shortcuts in search
