@@ -438,13 +438,18 @@ public class HomeActivity extends Activity {
 			}
 		});
 		listButton.setOnLongClickListener(v -> {
-			slideToEditor();
+			if (canChangeListSorting()) {
+				showPreferences();
+			} else {
+				// There's no swiping to the editor then.
+				slideToEditor();
+			}
 			return true;
 		});
 	}
 
-	// The settings are in the editor too. Without the editor, they must be
-	// reachable from here.
+	// Without swiping to the editor, where the settings are too, a tap must
+	// open the settings.
 	private boolean canChangeListSorting() {
 		return prefs.getIconPress() != Preferences.ICON_LOCK_MENU;
 	}
