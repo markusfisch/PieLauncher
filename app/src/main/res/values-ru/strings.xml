@@ -102,7 +102,8 @@
 	<string name="additional_touch_menu_default">Вращает меню (По умолчанию)</string>
 	<string name="circle_swaps_menus">Обведение по кругу переключает меню</string>
 	<string name="show_menu_numbers">Номера меню на главном экране</string>
-	<string name="show_menu_numbers_yes">Да (Стандартно)</string>
+	<string name="show_menu_numbers_large">Крупные (Стандартно)</string>
+	<string name="show_menu_numbers_small">Мелкие</string>
 	<string name="show_menu_numbers_no">Нет</string>
 	<string name="alternate_menu_none">Нет (Стандартно)</string>
 	<string name="alternate_menu_secondary">Вторичное меню</string>

@@ -98,6 +98,7 @@ public class AppPieView extends View {
 	private static final float PIE_REACH = 1.4f;
 	// Time to hold an icon over a number before its menu opens.
 	private static final long OPEN_MENU_DELAY = 400L;
+	private static final float INACTIVE_DOT_ALPHA = .5f;
 	// Distance to swipe to the next menu, in multiples of the touch slop.
 	private static final float MENU_SWIPE_SLOPS = 6f;
 	// Timing of the numbers sliding in, in units of the animation duration.
@@ -224,6 +225,10 @@ public class AppPieView extends View {
 	private final int chipReach;
 	private final float menuSwipeDistanceSq;
 	private final int chipMargin;
+	private final float dotSize;
+	private final float dotGap;
+	private final float activeDotLength;
+	private final RectF dotRect = new RectF();
 	private final int chipColor;
 	private final int activeChipColor;
 	private final int chipTextColor;
@@ -393,6 +398,9 @@ public class AppPieView extends View {
 		// the row (or next to it in landscape orientation).
 		chipReach = Math.round(28f * dp);
 		chipMargin = Math.round(8f * dp);
+		dotSize = 6f * dp;
+		dotGap = 6f * dp;
+		activeDotLength = 18f * dp;
 		chipColor = res.getColor(R.color.bg_drop_zone);
 		activeChipColor = res.getColor(R.color.bg_button);
 		chipTextColor = res.getColor(R.color.text_color);
@@ -1556,7 +1564,9 @@ public class AppPieView extends View {
 
 			// Returns true if the additional touch is on a number.
 			private boolean pickMenuChip(MotionEvent event) {
-				if (!fadePie.isVisible() || !showMenuChipsOnHome()) {
+				// The small dots are too small to be touched.
+				if (!fadePie.isVisible() || !showMenuChipsOnHome() ||
+						useMenuDots()) {
 					return false;
 				}
 				int index = event.getActionIndex();
@@ -3043,7 +3053,7 @@ public class AppPieView extends View {
 					? iconEdit : iconHide, iconCenterRect, r);
 			drawAction(canvas, iconDetails, iconEndRect, r);
 			if (canChangeMenu()) {
-				drawMenuChips(canvas, f, Float.MAX_VALUE, false);
+				drawMenuChips(canvas, f, Float.MAX_VALUE, false, false);
 			}
 		} else {
 			drawAction(canvas, iconChangeTwist, iconChangeTwistRect);
@@ -3052,7 +3062,7 @@ public class AppPieView extends View {
 			drawAction(canvas, iconAdd, iconStartRect);
 			drawAction(canvas, iconPreferences, iconCenterRect);
 			drawAction(canvas, iconDone, iconEndRect);
-			drawMenuChips(canvas, f, Float.MAX_VALUE, false);
+			drawMenuChips(canvas, f, Float.MAX_VALUE, false, false);
 			if ((paging || mode == MODE_EDIT) && pieMenu.icons.isEmpty()) {
 				drawEmptyMenu(canvas, alpha);
 			}
@@ -3090,7 +3100,7 @@ public class AppPieView extends View {
 
 	// Returns true while the numbers are still sliding in.
 	private boolean drawMenuChips(Canvas canvas, float fade, float age,
-			boolean dimUnavailable) {
+			boolean dimUnavailable, boolean asDots) {
 		int total = getMenuChipTotal();
 		boolean horizontalRow = isMenuChipRowHorizontal();
 		float progress = 1f;
@@ -3117,6 +3127,10 @@ public class AppPieView extends View {
 				int edge = chipsAtStart ? -chipRadius : viewWidth + chipRadius;
 				x += Math.round((1f - slide) * (edge - x));
 			}
+			if (asDots) {
+				drawMenuDot(canvas, i, x, y, f);
+				continue;
+			}
 			if (i < chipCount) {
 				paintChip.setColor(active ? activeChipColor : chipColor);
 				paintChip.setAlpha(Math.round(f * paintChip.getAlpha()));
@@ -3136,6 +3150,35 @@ public class AppPieView extends View {
 					paintChipText);
 		}
 		return progress < 1f;
+	}
+
+	// Draws a dot in place of the number at the given position. The dot of
+	// the active menu is longer.
+	private void drawMenuDot(Canvas canvas, int index, int x, int y,
+			float f) {
+		float step = dotSize + dotGap;
+		float extra = activeChip < 0 ? 0f : activeDotLength - dotSize;
+		float start = (index - (chipCount - 1) * .5f) * step -
+				dotSize * .5f - extra * .5f;
+		if (activeChip > -1 && index > activeChip) {
+			start += extra;
+		}
+		// The dots are closer together than the numbers.
+		start -= getMenuChipOffset(index);
+		boolean active = index == activeChip;
+		float end = start + (active ? activeDotLength : dotSize);
+		float radius = dotSize * .5f;
+		if (isMenuChipRowHorizontal()) {
+			dotRect.set(x + start, y - radius, x + end, y + radius);
+		} else {
+			dotRect.set(x - radius, y + start, x + radius, y + end);
+		}
+		// Without a number, the color of the chip is hard to see on the
+		// darkened background.
+		paintChip.setColor(active ? activeChipColor : chipTextColor);
+		paintChip.setAlpha(Math.round(f * paintChip.getAlpha() *
+				(active ? 1f : INACTIVE_DOT_ALPHA)));
+		canvas.drawRoundRect(dotRect, radius, radius, paintChip);
 	}
 
 	// A menu may have only apps of a locked profile. The number of menus
@@ -3231,7 +3274,12 @@ public class AppPieView extends View {
 
 	// The editor always shows the numbers.
 	private boolean showMenuChipsOnHome() {
-		return chipCount > 1 && prefs.showMenuNumbers();
+		return chipCount > 1 &&
+				prefs.menuNumbers() != Preferences.MENU_NUMBERS_NONE;
+	}
+
+	private boolean useMenuDots() {
+		return prefs.menuNumbers() == Preferences.MENU_NUMBERS_SMALL;
 	}
 
 	// The row is at the bottom in portrait orientation, and on the right
@@ -3467,7 +3515,7 @@ public class AppPieView extends View {
 			activeChip = menus.indexOf(pieMenu.icons);
 			canvas.save();
 			canvas.translate(0, getScrollY());
-			sliding = drawMenuChips(canvas, f, age, true);
+			sliding = drawMenuChips(canvas, f, age, true, useMenuDots());
 			canvas.restore();
 		}
 

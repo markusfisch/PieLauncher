@@ -59,6 +59,9 @@ public class Preferences {
 	public static final int ALTERNATE_MENU_SECONDARY = 1;
 	public static final int ALTERNATE_MENU_ALL_APPS = 2;
 	public static final int ALTERNATE_MENU_LAST_USED = 3;
+	public static final int MENU_NUMBERS_NONE = 0;
+	public static final int MENU_NUMBERS_LARGE = 1;
+	public static final int MENU_NUMBERS_SMALL = 2;
 	public static final int EXCLUDE_PIE_NONE = 0;
 	public static final int EXCLUDE_PIE_PRIMARY = 1;
 	public static final int EXCLUDE_PIE_ALL = 2;
@@ -98,7 +101,7 @@ public class Preferences {
 	private static final String SPLIT_PIE_MENU = "split_pie_menu";
 	private static final String ADDITIONAL_TOUCH_MENU = "additional_touch_menu";
 	private static final String CIRCLE_SWAPS_MENUS = "circle_swaps";
-	private static final String SHOW_MENU_NUMBERS = "show_menu_numbers";
+	private static final String MENU_NUMBERS = "menu_numbers";
 
 	private final SharedPreferences preferences;
 	private final SystemSettings systemSettings;
@@ -133,7 +136,7 @@ public class Preferences {
 	private int splitPieMenu = ALTERNATE_MENU_NONE;
 	private int additionalTouchMenu = ALTERNATE_MENU_NONE;
 	private int circleSwapsMenus = ALTERNATE_MENU_NONE;
-	private boolean showMenuNumbers = true;
+	private int menuNumbers = MENU_NUMBERS_LARGE;
 
 	public Preferences(Context context) {
 		Context appContext = context.getApplicationContext();
@@ -198,8 +201,7 @@ public class Preferences {
 				additionalTouchMenu);
 		circleSwapsMenus = preferences.getInt(CIRCLE_SWAPS_MENUS,
 				circleSwapsMenus);
-		showMenuNumbers = preferences.getBoolean(SHOW_MENU_NUMBERS,
-				showMenuNumbers);
+		menuNumbers = preferences.getInt(MENU_NUMBERS, menuNumbers);
 	}
 
 	public boolean skipSetup() {
@@ -526,13 +528,13 @@ public class Preferences {
 		put(CIRCLE_SWAPS_MENUS, circleSwapsMenus).apply();
 	}
 
-	public boolean showMenuNumbers() {
-		return showMenuNumbers;
+	public int menuNumbers() {
+		return menuNumbers;
 	}
 
-	public void setShowMenuNumbers(boolean showMenuNumbers) {
-		this.showMenuNumbers = showMenuNumbers;
-		put(SHOW_MENU_NUMBERS, showMenuNumbers).apply();
+	public void setMenuNumbers(int menuNumbers) {
+		this.menuNumbers = menuNumbers;
+		put(MENU_NUMBERS, menuNumbers).apply();
 	}
 
 	public float getAnimationDuration() {

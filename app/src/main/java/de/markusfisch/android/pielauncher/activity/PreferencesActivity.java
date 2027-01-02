@@ -350,11 +350,9 @@ public class PreferencesActivity extends Activity {
 				});
 		initPreference(R.id.show_menu_numbers,
 				R.string.show_menu_numbers,
-				() -> getYesNoOptions(
-						R.string.show_menu_numbers_yes,
-						R.string.show_menu_numbers_no),
-				prefs::showMenuNumbers,
-				prefs::setShowMenuNumbers);
+				PreferencesActivity::getMenuNumbersOptions,
+				prefs::menuNumbers,
+				prefs::setMenuNumbers);
 		initPreference(R.id.home_button_opens_drawer,
 				R.string.home_button_opens_drawer,
 				() -> getYesNoOptions(
@@ -700,6 +698,17 @@ public class PreferencesActivity extends Activity {
 				R.string.alternate_menu_all_apps);
 		map.put(Preferences.ALTERNATE_MENU_LAST_USED,
 				R.string.alternate_menu_last_used);
+		return map;
+	}
+
+	private static Map<Integer, Integer> getMenuNumbersOptions() {
+		Map<Integer, Integer> map = new LinkedHashMap<>();
+		map.put(Preferences.MENU_NUMBERS_LARGE,
+				R.string.show_menu_numbers_large);
+		map.put(Preferences.MENU_NUMBERS_SMALL,
+				R.string.show_menu_numbers_small);
+		map.put(Preferences.MENU_NUMBERS_NONE,
+				R.string.show_menu_numbers_no);
 		return map;
 	}
 

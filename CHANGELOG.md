@@ -5,7 +5,8 @@
 * Show numbers to switch menus with a second finger
 * Circling goes through all menus in both directions
 * An additional touch can go through all menus, swipe it to go on
-* Add an option to hide the menu numbers on the home screen
+* Add an option to hide the menu numbers on the home screen, or to show
+  small dots instead
 * Swipe left in the app drawer to open the pie editor
 * Start with six instead of eight icons in the initial pie menu
 * Show more columns in the app drawer on wide screens

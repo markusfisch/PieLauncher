@@ -106,7 +106,8 @@
 	<string name="additional_touch_menu_default">Gira el menú (predeterminado)</string>
 	<string name="circle_swaps_menus">Hacer círculos intercambia los menús</string>
 	<string name="show_menu_numbers">Números de menú en la pantalla de inicio</string>
-	<string name="show_menu_numbers_yes">Sí (predeterminado)</string>
+	<string name="show_menu_numbers_large">Grandes (predeterminado)</string>
+	<string name="show_menu_numbers_small">Pequeños</string>
 	<string name="show_menu_numbers_no">No</string>
 	<string name="alternate_menu_none">No (predeterminado)</string>
 	<string name="alternate_menu_secondary">Menú secundario</string>
