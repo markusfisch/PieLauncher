@@ -257,6 +257,7 @@ public class AppPieView extends View {
 	private int maxRadius;
 	private float minIconScale;
 	private int sessionOpenListWith;
+	private int listSorting;
 	private float dragDistance;
 	private float dragProgress;
 	private int maxScrollY;
@@ -463,6 +464,8 @@ public class AppPieView extends View {
 		iconLaunchFirst = Converter.getBitmapFromDrawable(res,
 				R.drawable.ic_launch_first);
 		iconLaunchFirstHalf = iconLaunchFirst.getWidth() >> 1;
+
+		listSorting = prefs.getAppSorting();
 
 		ViewConfiguration configuration = ViewConfiguration.get(context);
 		float touchSlop = configuration.getScaledTouchSlop();
@@ -680,9 +683,18 @@ public class AppPieView extends View {
 		invalidate();
 	}
 
+	// Only for the list, without changing the setting.
+	public void setListSorting(int listSorting) {
+		this.listSorting = listSorting;
+	}
+
+	public int getListSorting() {
+		return listSorting;
+	}
+
 	public void filterAppList(String query, boolean resetScroll) {
 		List<Apps.AppIcon> newAppList = AppSearch.filterAppsBy(
-				PieLauncherApp.apps, getContext(), query);
+				PieLauncherApp.apps, getContext(), query, listSorting);
 		appList = newAppList;
 		// The icon the options belong to may have moved or be gone.
 		dismissIconOptions();

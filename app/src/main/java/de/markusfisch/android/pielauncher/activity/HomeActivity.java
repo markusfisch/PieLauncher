@@ -51,7 +51,7 @@ public class HomeActivity extends Activity {
 	private ToolbarBackground toolbarBackground;
 	private AppPieView pieView;
 	private EditText searchInput;
-	private ImageView prefsButton;
+	private ImageView listButton;
 	private WidgetLayout widgetLayout;
 	private WidgetEditor widgetEditor;
 	private View widgetEditorView;
@@ -190,7 +190,7 @@ public class HomeActivity extends Activity {
 		toolbarBackground = new ToolbarBackground(getResources());
 		pieView = findViewById(R.id.pie);
 		searchInput = findViewById(R.id.search);
-		prefsButton = findViewById(R.id.preferences);
+		listButton = findViewById(R.id.list_button);
 		widgetLayout = findViewById(R.id.widgets);
 		widgetEditor = findViewById(R.id.widget_handles);
 		widgetEditorView = findViewById(R.id.widget_editor);
@@ -202,14 +202,14 @@ public class HomeActivity extends Activity {
 		pageSwipe = new PageSwipe(pieView, new DrawerAndEditor());
 
 		initPieView();
-		initPrefsButton();
+		initListButton();
 		initSearchInput();
 		initWidgets();
 
-		ViewGroup.MarginLayoutParams prefsButtonParams =
-				(ViewGroup.MarginLayoutParams) prefsButton.getLayoutParams();
-		int leftMargin = prefsButtonParams.leftMargin;
-		int rightMargin = prefsButtonParams.rightMargin;
+		ViewGroup.MarginLayoutParams listButtonParams =
+				(ViewGroup.MarginLayoutParams) listButton.getLayoutParams();
+		int leftMargin = listButtonParams.leftMargin;
+		int rightMargin = listButtonParams.rightMargin;
 		SystemBars.listenForWindowInsets(pieView,
 				(left, top, right, bottom) -> {
 					pieView.setPadding(
@@ -224,9 +224,9 @@ public class HomeActivity extends Activity {
 							widgetActionsMargin + bottom);
 					widgetActions.setLayoutParams(widgetActionsParams);
 					// Stay clear of a navigation bar at the side.
-					prefsButtonParams.leftMargin = leftMargin + left;
-					prefsButtonParams.rightMargin = rightMargin + right;
-					prefsButton.setLayoutParams(prefsButtonParams);
+					listButtonParams.leftMargin = leftMargin + left;
+					listButtonParams.rightMargin = rightMargin + right;
+					listButton.setLayoutParams(listButtonParams);
 				});
 
 		immersiveMode = prefs.getImmersiveMode();
@@ -406,7 +406,7 @@ public class HomeActivity extends Activity {
 			@Override
 			public void onScrollList(int y, boolean isScrolling) {
 				if (isScrolling && y != 0) {
-					hideKeyboardAndPrefsButton();
+					hideKeyboardAndListButton();
 				}
 				searchInput.setBackgroundColor(
 						toolbarBackground.getColorForY(y));
@@ -414,7 +414,7 @@ public class HomeActivity extends Activity {
 
 			@Override
 			public void onDragDown(float alpha) {
-				hideKeyboardAndPrefsButton();
+				hideKeyboardAndListButton();
 				searchInput.setBackgroundColor(0);
 				setAlpha(searchInput, alpha);
 			}
@@ -422,12 +422,52 @@ public class HomeActivity extends Activity {
 		PieLauncherApp.apps.setUpdateListener(updateListener);
 	}
 
-	private void initPrefsButton() {
-		prefsButton.setOnClickListener(v -> showPreferences());
-		prefsButton.setOnLongClickListener(v -> {
+	private void initListButton() {
+		listButton.setOnClickListener(v -> {
+			if (canChangeListSorting()) {
+				toggleListSorting();
+			} else {
+				showPreferences();
+			}
+		});
+		listButton.setOnLongClickListener(v -> {
 			slideToEditor();
 			return true;
 		});
+	}
+
+	// The settings are in the editor too. Without the editor, they must be
+	// reachable from here.
+	private boolean canChangeListSorting() {
+		return prefs.getIconPress() != Preferences.ICON_LOCK_MENU;
+	}
+
+	private void toggleListSorting() {
+		pieView.setListSorting(isListSortedByName()
+				? Preferences.APP_SORT_FRECENCY
+				: Preferences.APP_SORT_ALPHABETICAL);
+		updateListButton();
+		updateAppList(true);
+	}
+
+	private boolean isListSortedByName() {
+		return pieView.getListSorting() == Preferences.APP_SORT_ALPHABETICAL;
+	}
+
+	private void updateListButton() {
+		if (!canChangeListSorting()) {
+			listButton.setImageResource(R.drawable.ic_preferences);
+			listButton.setContentDescription(getString(R.string.preferences));
+			return;
+		}
+		boolean byName = isListSortedByName();
+		listButton.setImageResource(byName
+				? R.drawable.ic_sort_name
+				: R.drawable.ic_sort_frecency);
+		listButton.setContentDescription(getString(R.string.app_sorting) +
+				" " + getString(byName
+						? R.string.app_sorting_alphabetical
+						: R.string.app_sorting_frecency));
 	}
 
 	private void initSearchInput() {
@@ -447,7 +487,7 @@ public class HomeActivity extends Activity {
 				if (!updateAfterTextChange) {
 					return;
 				} else if (e.length() > 0) {
-					hidePrefsButton();
+					hideListButton();
 				}
 				String s = e.toString();
 				if (s.equals("..")) {
@@ -591,17 +631,25 @@ public class HomeActivity extends Activity {
 	private void slideToDrawer() {
 		if (!pageSwipe.swipeTo(PageSwipe.FIRST_PAGE)) {
 			pieView.endEditMode(true);
-			showAllApps();
+			showDrawer();
 		}
 	}
 
-	private void hidePrefsButton() {
-		if (prefsButton.getVisibility() == View.VISIBLE) {
-			prefsButton.setVisibility(View.GONE);
+	private void hideListButton() {
+		if (listButton.getVisibility() == View.VISIBLE) {
+			listButton.setVisibility(View.GONE);
 		}
 	}
 
 	private void showAllApps() {
+		if (!isSearchVisible()) {
+			pieView.setListSorting(prefs.getAppSorting());
+		}
+		showDrawer();
+	}
+
+	// Keeps the sorting of the list.
+	private void showDrawer() {
 		pageSwipe.abort();
 		if (isSearchVisible()) {
 			return;
@@ -619,7 +667,8 @@ public class HomeActivity extends Activity {
 
 	private void prepareAllApps() {
 		searchInput.setVisibility(View.VISIBLE);
-		prefsButton.setVisibility(View.VISIBLE);
+		updateListButton();
+		listButton.setVisibility(View.VISIBLE);
 		setAlpha(searchInput, 1f);
 
 		clearSearchSilently();
@@ -650,7 +699,7 @@ public class HomeActivity extends Activity {
 		pageSwipe.abort();
 		if (isSearchVisible()) {
 			searchInput.setVisibility(View.GONE);
-			hideKeyboardAndPrefsButton();
+			hideKeyboardAndListButton();
 		}
 		// Ensure the pie menu is initially hidden because on some devices
 		// there's not always a matching ACTION_UP/_CANCEL event for every
@@ -664,9 +713,9 @@ public class HomeActivity extends Activity {
 		hideAllApps();
 	}
 
-	private void hideKeyboardAndPrefsButton() {
+	private void hideKeyboardAndListButton() {
 		kb.hideFrom(searchInput);
-		hidePrefsButton();
+		hideListButton();
 	}
 
 	private boolean isSearchVisible() {
@@ -757,17 +806,17 @@ public class HomeActivity extends Activity {
 		public void onSwipe(float position) {
 			float x = -Math.round(position * pieView.getWidth());
 			setTranslationX(searchInput, x);
-			setTranslationX(prefsButton, x);
+			setTranslationX(listButton, x);
 			pieView.setPagePosition(position);
 		}
 
 		@Override
 		public void onSwipeEnd(int fromPage, int toPage) {
 			setTranslationX(searchInput, 0f);
-			setTranslationX(prefsButton, 0f);
+			setTranslationX(listButton, 0f);
 			if (toPage == PageSwipe.SECOND_PAGE) {
 				searchInput.setVisibility(View.GONE);
-				hidePrefsButton();
+				hideListButton();
 				if (fromPage != toPage) {
 					showEditor();
 				}

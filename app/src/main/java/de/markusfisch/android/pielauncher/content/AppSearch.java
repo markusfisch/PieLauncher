@@ -70,24 +70,23 @@ public class AppSearch {
 			Apps repo,
 			Context context,
 			String query) {
-		Preferences prefs = PieLauncherApp.getPrefs(context);
-		return filterAppsBy(repo, context, query, prefs, prefs.getAppSorting());
+		return filterAppsBy(repo, context, query,
+				PieLauncherApp.getPrefs(context).getAppSorting());
 	}
 
 	public static List<AppIcon> filterAppsByFrecency(
 			Apps repo,
 			Context context) {
-		Preferences prefs = PieLauncherApp.getPrefs(context);
-		return filterAppsBy(repo, context, null, prefs,
+		return filterAppsBy(repo, context, null,
 				Preferences.APP_SORT_FRECENCY);
 	}
 
-	private static List<AppIcon> filterAppsBy(
+	public static List<AppIcon> filterAppsBy(
 			Apps repo,
 			Context context,
 			String query,
-			Preferences prefs,
 			int appSorting) {
+		Preferences prefs = PieLauncherApp.getPrefs(context);
 		// Don't wait for indexing because the apps are only ever replaced
 		// as a whole on the UI thread, so they're always consistent.
 		UserHandle privateUser = AppLauncher.findPrivateProfileUser(context);

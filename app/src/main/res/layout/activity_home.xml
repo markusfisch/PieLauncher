@@ -28,7 +28,7 @@
 		android:importantForAutofill="no"
 		android:visibility="gone"/>
 	<de.markusfisch.android.pielauncher.widget.ActionButton
-		android:id="@+id/preferences"
+		android:id="@+id/list_button"
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"
 		android:layout_marginTop="48dp"

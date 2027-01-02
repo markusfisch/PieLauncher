@@ -17,6 +17,8 @@
 * Open the settings from the app info of the system
 * The icon that opens the app drawer can be in any pie menu
 * Drag the menu numbers in the editor to change the order of the menus
+* Replace the settings icon in the app drawer with one to change how the apps
+  are sorted until the drawer is closed, the settings are in the pie editor
 
 ## 1.29.0
 * Add an option to show app shortcuts in search
