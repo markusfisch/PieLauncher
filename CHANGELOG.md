@@ -1,23 +1,12 @@
 # Change Log
 
-## Unreleased
+## 1.30.0
 * Add support for up to six pie menus
-* Show dots, or numbers, to switch menus with a second finger
-* Circling goes through all menus in both directions
-* An additional touch can go through all menus, swipe it to go on
-* Add an option to show large menu numbers on the home screen, or none
-* Swipe left in the app drawer to open the pie editor
-* Start with six instead of eight icons in the initial pie menu
-* Show more columns in the app drawer on wide screens
 * Add support for widgets on the home screen
-* Add an option to darken the background very heavily
-* Replace the taps with two and four fingers to open the app drawer with a
-  two-finger tap at the edge because they could lock users out
-* Open the settings from the app info of the system
-* The icon that opens the app drawer can be in any pie menu
-* Drag the menu numbers in the editor to change the order of the menus
-* Replace the settings icon in the app drawer with one to change how the apps
-  are sorted until the drawer is closed, long press it to open the settings
+* Swipe left in the app drawer to edit the pie menus
+* Long press an app for its options, drag it to add it to a menu
+* Sort apps with a button in the app drawer, long press it for settings
+* Add Arabic, Spanish and Traditional Chinese translations
 
 ## 1.29.0
 * Add an option to show app shortcuts in search

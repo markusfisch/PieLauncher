@@ -1,0 +1,7 @@
+* Add support for up to six pie menus
+* Add support for widgets on the home screen
+* Swipe left in the app drawer to edit the pie menus
+* Long press an app for its options, drag it to add it to a menu
+* Sort apps with a button in the app drawer, long press it for settings
+* Add Arabic, Spanish and Traditional Chinese translations
+
