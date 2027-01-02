@@ -3623,16 +3623,7 @@ public class AppPieView extends View {
 				animateInOut ? f : 1f,
 				launchingIcon);
 
-		boolean switching = !outgoingPieIcons.isEmpty() && animateInOut && ad > 0;
-		float t = switching ? Math.max(0f, (now - lastCircleAt) / ad) : 1f;
-		if (t < 1f) {
-			drawCircleTransition(canvas, t, f);
-		} else {
-			outgoingPieIcons.clear();
-			CanvasPieMenu.paint.setAlpha(Math.round(f * 255f));
-			pieMenu.draw(canvas);
-		}
-
+		// Draw the row first so the icons are on top of it.
 		boolean sliding = false;
 		if (showMenuChipsOnHome()) {
 			// Don't slide in any further when the pie menu is closing.
@@ -3645,6 +3636,16 @@ public class AppPieView extends View {
 			canvas.translate(0, getScrollY());
 			sliding = drawMenuChips(canvas, f, age, true, useMenuDots());
 			canvas.restore();
+		}
+
+		boolean switching = !outgoingPieIcons.isEmpty() && animateInOut && ad > 0;
+		float t = switching ? Math.max(0f, (now - lastCircleAt) / ad) : 1f;
+		if (t < 1f) {
+			drawCircleTransition(canvas, t, f);
+		} else {
+			outgoingPieIcons.clear();
+			CanvasPieMenu.paint.setAlpha(Math.round(f * 255f));
+			pieMenu.draw(canvas);
 		}
 
 		int selectedIcon = pieMenu.getSelectedIcon();
