@@ -98,6 +98,24 @@ public class Menus implements Iterable<MenuItems> {
 		menus.add(new MenuItems());
 	}
 
+	// An empty menu must not become the primary one because that is never
+	// removed, and filled with the initial icons when it's empty.
+	public boolean canMove(int from, int to) {
+		int size = menus.size();
+		if (from == to || from < 0 || to < 0 || from >= size || to >= size) {
+			return false;
+		}
+		int primary = to == PRIMARY
+				? from
+				: from == PRIMARY ? SECONDARY : PRIMARY;
+		return primary == PRIMARY || !isVacant(menus.get(primary));
+	}
+
+	// The menus in between move up or down.
+	public void move(int from, int to) {
+		menus.add(to, menus.remove(from));
+	}
+
 	// Returns true if there's an empty menu besides the primary one.
 	public boolean hasEmptyMenu() {
 		for (int i = menus.size(); --i > PRIMARY; ) {

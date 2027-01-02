@@ -16,6 +16,7 @@
   two-finger tap at the edge because they could lock users out
 * Open the settings from the app info of the system
 * The icon that opens the app drawer can be in any pie menu
+* Drag the menu numbers in the editor to change the order of the menus
 
 ## 1.29.0
 * Add an option to show app shortcuts in search

@@ -733,6 +733,7 @@ public class HomeActivity extends Activity {
 			boolean fromEditor = pieView.inEditMode();
 			if ((!fromEditor && !pieView.inListMode()) ||
 					pieView.isHoldingIcon() ||
+					pieView.isHoldingMenu() ||
 					pieView.isShowingIconOptions()) {
 				return false;
 			}

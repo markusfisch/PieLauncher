@@ -99,6 +99,8 @@ public class AppPieView extends View {
 	// Time to hold an icon over a number before its menu opens.
 	private static final long OPEN_MENU_DELAY = 400L;
 	private static final float INACTIVE_DOT_ALPHA = .5f;
+	// The number of a dragged menu must be visible under the finger.
+	private static final float DRAGGED_CHIP_SCALE = 1.6f;
 	// Distance to swipe to the next menu, in multiples of the touch slop.
 	private static final float MENU_SWIPE_SLOPS = 6f;
 	// Timing of the numbers sliding in, in units of the animation duration.
@@ -285,6 +287,8 @@ public class AppPieView extends View {
 	private int activeChip;
 	private boolean showAddChip;
 	private int pressedChip = -1;
+	private int draggedChip = -1;
+	private int draggedChipFrom = -1;
 	// True if the row is on the opposite side because the pie menu would
 	// cover it.
 	private boolean chipsAtStart;
@@ -573,6 +577,11 @@ public class AppPieView extends View {
 
 	public boolean isHoldingIcon() {
 		return grabbedIcon != null;
+	}
+
+	// Returns true if the touch is on a number that can be dragged.
+	public boolean isHoldingMenu() {
+		return draggedChip > -1 || canDragMenuChip(pressedChip);
 	}
 
 	// Show the list and the editor next to each other, without changing
@@ -1067,6 +1076,10 @@ public class AppPieView extends View {
 							edgeTouched = edgeTouched && !hasMoved(event);
 							spin(event);
 							swipeMenus(event);
+						} else if (mode == MODE_EDIT) {
+							if (draggedChip > -1 || isScroll(event)) {
+								dragMenuChip();
+							}
 						} else if (mode == MODE_LIST) {
 							if (iconOptionsTouched) {
 								if (pressedIconOption > -1 &&
@@ -1128,6 +1141,8 @@ public class AppPieView extends View {
 							appShortcutsTouched = false;
 							iconOptionsTouched = false;
 							pressedIconOption = -1;
+						} else if (mode == MODE_EDIT) {
+							cancelMenuDrag();
 						}
 						releaseIcon();
 						if (mode == MODE_EDIT) {
@@ -2104,6 +2119,7 @@ public class AppPieView extends View {
 		neverDropped = false;
 		originMenu = null;
 		hoveredChip = -1;
+		draggedChip = -1;
 	}
 
 	private void resetScrollWithoutAnimation() {
@@ -2249,6 +2265,10 @@ public class AppPieView extends View {
 	}
 
 	private boolean performEditAction(Context context) {
+		if (draggedChip > -1) {
+			storeMenu();
+			return true;
+		}
 		if (grabbedIcon != null) {
 			int chip = getMenuChipAt(touch.x, touch.y);
 			if (chip > -1) {
@@ -3137,13 +3157,15 @@ public class AppPieView extends View {
 			if (progress <= 0f) {
 				break;
 			}
+			if (i == draggedChip) {
+				continue;
+			}
 			float slide = easeSlowerOut(progress);
 			boolean active = i == activeChip;
 			float f = fade * slide;
 			if (dimUnavailable && !active && !hasVisibleIcons(i)) {
 				f *= UNAVAILABLE_CHIP_ALPHA;
 			}
-			int alpha = Math.round(f * 255f);
 			int x = getMenuChipX(i);
 			int y = getMenuChipY(i);
 			// Slide in from the edge of the screen.
@@ -3158,25 +3180,48 @@ public class AppPieView extends View {
 				drawMenuDot(canvas, i, x, y, f);
 				continue;
 			}
-			if (i < chipCount) {
-				paintChip.setColor(active ? activeChipColor : chipColor);
-				paintChip.setAlpha(Math.round(f * paintChip.getAlpha()));
-				canvas.drawCircle(x, y, chipRadius, paintChip);
-			} else {
-				paintDashed.setAlpha(alpha);
-				canvas.drawCircle(x, y, chipRadius, paintDashed);
-			}
-			if (i == pressedChip) {
-				canvas.drawCircle(x, y, chipRadius, paintPressed);
-			}
-			paintChipText.setColor(active
-					? activeChipTextColor : chipTextColor);
-			paintChipText.setAlpha(Math.round(
-					f * paintChipText.getAlpha()));
-			canvas.drawText(String.valueOf(i + 1), x, y + chipTextOffset,
-					paintChipText);
+			drawMenuChip(canvas, i, x, y, f);
+		}
+		if (draggedChip > -1) {
+			drawDraggedMenuChip(canvas, fade);
 		}
 		return progress < 1f;
+	}
+
+	private void drawMenuChip(Canvas canvas, int index, int x, int y,
+			float f) {
+		boolean active = index == activeChip;
+		if (index < chipCount) {
+			paintChip.setColor(active ? activeChipColor : chipColor);
+			paintChip.setAlpha(Math.round(f * paintChip.getAlpha()));
+			canvas.drawCircle(x, y, chipRadius, paintChip);
+		} else {
+			paintDashed.setAlpha(Math.round(f * 255f));
+			canvas.drawCircle(x, y, chipRadius, paintDashed);
+		}
+		if (index == pressedChip) {
+			canvas.drawCircle(x, y, chipRadius, paintPressed);
+		}
+		paintChipText.setColor(active ? activeChipTextColor : chipTextColor);
+		paintChipText.setAlpha(Math.round(f * paintChipText.getAlpha()));
+		canvas.drawText(String.valueOf(index + 1), x, y + chipTextOffset,
+				paintChipText);
+	}
+
+	// Follows the finger along the row, on top of the other numbers.
+	private void drawDraggedMenuChip(Canvas canvas, float f) {
+		int x = getMenuChipX(draggedChip);
+		int y = getMenuChipY(draggedChip);
+		int last = chipCount - 1;
+		if (isMenuChipRowHorizontal()) {
+			x = clamp(touch.x, getMenuChipX(0), getMenuChipX(last));
+		} else {
+			y = clamp(touch.y, getMenuChipY(0), getMenuChipY(last));
+		}
+		canvas.save();
+		canvas.scale(DRAGGED_CHIP_SCALE, DRAGGED_CHIP_SCALE, x, y);
+		drawMenuChip(canvas, draggedChip, x, y, f);
+		canvas.restore();
 	}
 
 	// Draws a dot in place of the number at the given position. The dot of
@@ -3389,6 +3434,60 @@ public class AppPieView extends View {
 			}
 		}
 		return -1;
+	}
+
+	private boolean canDragMenuChip(int index) {
+		return index > -1 && index < chipCount && chipCount > 1;
+	}
+
+	// Drag a number along the row to change the order of the menus.
+	private void dragMenuChip() {
+		if (draggedChip < 0) {
+			int chip = pressedChip;
+			if (!canDragMenuChip(chip)) {
+				return;
+			}
+			// Show what menu is moved.
+			editMenu(chip);
+			pressedChip = -1;
+			draggedChip = draggedChipFrom = chip;
+			performHapticFeedbackIfAllowed(HAPTIC_FEEDBACK_DOWN);
+		}
+		int offset = isMenuChipRowHorizontal()
+				? touch.x - getMenuChipX(0)
+				: touch.y - getMenuChipY(0);
+		int to = clamp(Math.round(offset / (float) getMenuChipStep()),
+				0, chipCount - 1);
+		if (menus.canMove(draggedChip, to)) {
+			moveMenu(draggedChip, to);
+			draggedChip = to;
+			performHapticFeedbackIfAllowed(HAPTIC_FEEDBACK_CHOICE);
+		}
+	}
+
+	private void cancelMenuDrag() {
+		if (menus.canMove(draggedChip, draggedChipFrom)) {
+			moveMenu(draggedChip, draggedChipFrom);
+		}
+		draggedChip = -1;
+	}
+
+	// The geometry of a menu belongs to its index and has to move too.
+	private void moveMenu(int from, int to) {
+		// Changes to the current geometry aren't stored yet.
+		geometry.store(getGeometryIndex());
+		List<PieGeometry> geometries = new ArrayList<>();
+		for (int i = 0, l = menus.size(); i < l; ++i) {
+			PieGeometry menuGeometry = new PieGeometry();
+			menuGeometry.load(i);
+			geometries.add(menuGeometry);
+		}
+		geometries.add(to, geometries.remove(from));
+		menus.move(from, to);
+		for (int i = Math.min(from, to), l = Math.max(from, to); i <= l; ++i) {
+			geometries.get(i).store(i);
+		}
+		activeChip = menus.indexOf(pieMenu.icons);
 	}
 
 	private void editMenu(int index) {

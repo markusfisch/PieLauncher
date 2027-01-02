@@ -131,6 +131,41 @@ public class MenusTest {
 		assertEquals(Menus.MAX_MENUS, menus.size());
 	}
 
+	@Test
+	public void movingMenuShiftsTheOnesInBetween() {
+		MenuItems first = menu(a);
+		MenuItems second = menu(b);
+		MenuItems third = menu(a, b);
+		Menus menus = createMenus(first, second, third);
+		assertTrue(menus.canMove(Menus.PRIMARY, THIRD));
+		menus.move(Menus.PRIMARY, THIRD);
+		assertSame(second, menus.getPrimary());
+		assertSame(third, menus.getSecondary());
+		assertSame(first, menus.get(THIRD));
+		assertTrue(menus.canMove(THIRD, Menus.PRIMARY));
+		menus.move(THIRD, Menus.PRIMARY);
+		assertSame(first, menus.getPrimary());
+		assertSame(second, menus.getSecondary());
+		assertSame(third, menus.get(THIRD));
+	}
+
+	@Test
+	public void emptyMenuCannotBecomePrimary() {
+		Menus menus = createMenus(menu(a), menu(), menu(b));
+		assertFalse(menus.canMove(Menus.SECONDARY, Menus.PRIMARY));
+		assertFalse(menus.canMove(Menus.PRIMARY, Menus.SECONDARY));
+		assertTrue(menus.canMove(Menus.SECONDARY, THIRD));
+		assertTrue(menus.canMove(THIRD, Menus.PRIMARY));
+	}
+
+	@Test
+	public void menuCannotBeMovedOutOfBounds() {
+		Menus menus = createMenus(menu(a), menu(b));
+		assertFalse(menus.canMove(Menus.PRIMARY, Menus.PRIMARY));
+		assertFalse(menus.canMove(Menus.PRIMARY, menus.size()));
+		assertFalse(menus.canMove(-1, Menus.PRIMARY));
+	}
+
 	private static Menus createMenus(MenuItems... items) {
 		return new Menus(Arrays.asList(items));
 	}
