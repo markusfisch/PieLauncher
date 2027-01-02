@@ -1591,9 +1591,8 @@ public class AppPieView extends View {
 
 			// Returns true if the additional touch is on a number.
 			private boolean pickMenuChip(MotionEvent event) {
-				// The small dots are too small to be touched.
-				if (!fadePie.isVisible() || !showMenuChipsOnHome() ||
-						useMenuDots()) {
+				// The areas to touch are the same for the small dots.
+				if (!fadePie.isVisible() || !showMenuChipsOnHome()) {
 					return false;
 				}
 				int index = event.getActionIndex();
@@ -2231,7 +2230,7 @@ public class AppPieView extends View {
 						Preferences.ALTERNATE_MENU_SECONDARY ||
 				prefs.additionalTouchMenu() ==
 						Preferences.ALTERNATE_MENU_SECONDARY ||
-				prefs.menuNumbers() == Preferences.MENU_NUMBERS_LARGE ||
+				prefs.menuNumbers() != Preferences.MENU_NUMBERS_NONE ||
 				(index == Menus.SECONDARY && prefs.splitPieMenu() ==
 						Preferences.ALTERNATE_MENU_SECONDARY);
 	}
