@@ -56,8 +56,7 @@
 	<string name="open_list_with_any_touch">Jede Berührung, egal wie lange</string>
 	<string name="open_list_with_long_press">Langes Drücken</string>
 	<string name="open_list_with_double_tap">Doppeltes Antippen</string>
-	<string name="open_list_with_two_finger_tap">Tippen mit zwei Fingern</string>
-	<string name="open_list_with_four_finger_tap">Tippen mit vier Fingern</string>
+	<string name="open_list_with_two_finger_edge_tap">Mit zwei Fingern am Rand tippen</string>
 	<string name="open_list_with_icon">Icon in Pie-Menu</string>
 	<string name="list_animation_appearance">Animation beim Erscheinen</string>
 	<string name="list_animation_appearance_slide">Hereingleiten (Standard)</string>

@@ -713,10 +713,8 @@ public class PreferencesActivity extends Activity {
 				R.string.open_list_with_long_press);
 		map.put(Preferences.OPEN_LIST_WITH_DOUBLE_TAP,
 				R.string.open_list_with_double_tap);
-		map.put(Preferences.OPEN_LIST_WITH_TWO_FINGER_TAP,
-				R.string.open_list_with_two_finger_tap);
-		map.put(Preferences.OPEN_LIST_WITH_FOUR_FINGER_TAP,
-				R.string.open_list_with_four_finger_tap);
+		map.put(Preferences.OPEN_LIST_WITH_TWO_FINGER_EDGE_TAP,
+				R.string.open_list_with_two_finger_edge_tap);
 		map.put(Preferences.OPEN_LIST_WITH_ICON,
 				R.string.open_list_with_icon);
 		return map;

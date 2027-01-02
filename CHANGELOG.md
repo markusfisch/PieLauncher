@@ -11,6 +11,8 @@
 * Show more columns in the app drawer on wide screens
 * Add support for widgets on the home screen
 * Add an option to darken the background very heavily
+* Replace the taps with two and four fingers to open the app drawer with a
+  two-finger tap at the edge because they could lock users out
 
 ## 1.29.0
 * Add an option to show app shortcuts in search

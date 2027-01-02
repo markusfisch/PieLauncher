@@ -60,8 +60,7 @@
 	<string name="open_list_with_any_touch">Cualquier toque, sin importar su duración</string>
 	<string name="open_list_with_long_press">Una pulsación larga</string>
 	<string name="open_list_with_double_tap">Un doble toque</string>
-	<string name="open_list_with_two_finger_tap">Un toque con dos dedos</string>
-	<string name="open_list_with_four_finger_tap">Un toque con cuatro dedos</string>
+	<string name="open_list_with_two_finger_edge_tap">Un toque con dos dedos en el borde</string>
 	<string name="open_list_with_icon">Icono en el menú Pie</string>
 	<string name="list_animation_appearance">Animación al aparecer</string>
 	<string name="list_animation_appearance_slide">Deslizar (estándar)</string>

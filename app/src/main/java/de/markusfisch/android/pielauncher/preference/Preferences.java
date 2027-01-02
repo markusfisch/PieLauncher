@@ -25,8 +25,8 @@ public class Preferences {
 	public static final int OPEN_LIST_WITH_ICON = 2;
 	public static final int OPEN_LIST_WITH_LONG_PRESS = 3;
 	public static final int OPEN_LIST_WITH_DOUBLE_TAP = 4;
-	public static final int OPEN_LIST_WITH_TWO_FINGER_TAP = 5;
-	public static final int OPEN_LIST_WITH_FOUR_FINGER_TAP = 6;
+	// 5 and 6 were taps with two and four fingers.
+	public static final int OPEN_LIST_WITH_TWO_FINGER_EDGE_TAP = 7;
 	public static final int LIST_APPEARANCE_ANIMATION_SLIDE = 0;
 	public static final int LIST_APPEARANCE_ANIMATION_FADE = 1;
 	public static final int SEARCH_STRICTNESS_HAMMING = 1;
@@ -297,6 +297,11 @@ public class Preferences {
 	public void setDeadZone(int deadZone) {
 		this.deadZone = deadZone;
 		put(DEAD_ZONE, deadZone).commit();
+		if (deadZone != DEAD_ZONE_ALL &&
+				openListWith == OPEN_LIST_WITH_TWO_FINGER_EDGE_TAP) {
+			// Otherwise, there may be no way to open the list anymore.
+			setOpenListWith(OPEN_LIST_WITH_TAP);
+		}
 	}
 
 	public void setExpandPanelInDeadZone(boolean expandPanelInDeadZone) {
@@ -329,6 +334,10 @@ public class Preferences {
 	public void setOpenListWith(int openListWith) {
 		this.openListWith = openListWith;
 		put(OPEN_LIST_WITH, openListWith).apply();
+		if (openListWith == OPEN_LIST_WITH_TWO_FINGER_EDGE_TAP) {
+			// The edges can only be tapped if they don't open the pie menu.
+			setDeadZone(DEAD_ZONE_ALL);
+		}
 	}
 
 	public int listAnimationAppearance() {
@@ -563,6 +572,16 @@ public class Preferences {
 				() -> setCircleSwapsMenus(ALTERNATE_MENU_SECONDARY));
 		migrateFlag("exclude_pie",
 				() -> setExcludePie(EXCLUDE_PIE_PRIMARY));
+		migrateMultiFingerTaps();
+	}
+
+	// Taps with two or four fingers don't work if an additional touch
+	// switches the menu, so the list couldn't be opened anymore.
+	private void migrateMultiFingerTaps() {
+		int value = preferences.getInt(OPEN_LIST_WITH, OPEN_LIST_WITH_TAP);
+		if (value == 5 || value == 6) {
+			setOpenListWith(OPEN_LIST_WITH_TAP);
+		}
 	}
 
 	// Migrates an old boolean setting that was replaced by another one.

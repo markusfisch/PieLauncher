@@ -60,8 +60,7 @@
 	<string name="open_list_with_any_touch">任何觸碰，不論時間長短</string>
 	<string name="open_list_with_long_press">長按</string>
 	<string name="open_list_with_double_tap">點兩下</string>
-	<string name="open_list_with_two_finger_tap">兩指點一下</string>
-	<string name="open_list_with_four_finger_tap">四指點一下</string>
+	<string name="open_list_with_two_finger_edge_tap">在邊緣兩指點一下</string>
 	<string name="open_list_with_icon">圓餅選單中的圖示</string>
 	<string name="list_animation_appearance">出現時的動畫</string>
 	<string name="list_animation_appearance_slide">滑入（標準）</string>

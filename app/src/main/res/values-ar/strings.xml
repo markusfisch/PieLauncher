@@ -60,8 +60,7 @@
 	<string name="open_list_with_any_touch">أي لمسة مهما كانت مدتها</string>
 	<string name="open_list_with_long_press">ضغطة مطوّلة</string>
 	<string name="open_list_with_double_tap">نقرة مزدوجة</string>
-	<string name="open_list_with_two_finger_tap">نقرة بإصبعين</string>
-	<string name="open_list_with_four_finger_tap">نقرة بأربعة أصابع</string>
+	<string name="open_list_with_two_finger_edge_tap">نقرة بإصبعين عند الحافة</string>
 	<string name="open_list_with_icon">أيقونة في القائمة الدائرية</string>
 	<string name="list_animation_appearance">حركة الظهور</string>
 	<string name="list_animation_appearance_slide">انزلاق (قياسي)</string>

@@ -914,6 +914,9 @@ public class AppPieView extends View {
 			private int pointerCount;
 			private boolean additionalTouchMenu;
 			private boolean menuChipTouched;
+			// True if the first touch was in the dead zone and no touch has
+			// moved since.
+			private boolean edgeTouched;
 			private int menuSwipeId = -1;
 			private float menuSwipeX;
 			private float menuSwipeY;
@@ -964,7 +967,11 @@ public class AppPieView extends View {
 						if (mode == MODE_PIE) {
 							cancelExpandPanel();
 							menuSwipeId = -1;
-							if (pickMenuChip(event)) {
+							if (edgeTouched) {
+								int index = event.getActionIndex();
+								setTouchReference(event,
+										event.getPointerId(index), index);
+							} else if (pickMenuChip(event)) {
 								menuChipTouched = true;
 							} else if (prefs.additionalTouchMenu() ==
 									Preferences.ALTERNATE_MENU_NONE) {
@@ -1010,12 +1017,14 @@ public class AppPieView extends View {
 						pointerCount = 1;
 						additionalTouchMenu = false;
 						menuChipTouched = false;
+						edgeTouched = false;
 						menuSwipeId = -1;
 						addTouch(event);
 						long eventTime = event.getEventTime();
 						switch (mode) {
 							case MODE_PIE:
 								if (inDeadZone()) {
+									edgeTouched = true;
 									initExpandPanel(event, eventTime);
 									return true;
 								}
@@ -1047,6 +1056,7 @@ public class AppPieView extends View {
 					case MotionEvent.ACTION_MOVE:
 						if (mode == MODE_PIE) {
 							expandPanel(v.getContext(), event);
+							edgeTouched = edgeTouched && !hasMoved(event);
 							spin(event);
 							swipeMenus(event);
 						} else if (mode == MODE_LIST) {
@@ -1465,6 +1475,20 @@ public class AppPieView extends View {
 						distSq(tr.x, tr.y, touch.x, touch.y) <= touchSlopSq;
 			}
 
+			// Returns true if any touch isn't where it began.
+			private boolean hasMoved(MotionEvent event) {
+				for (int i = 0, l = event.getPointerCount(); i < l; ++i) {
+					TouchReference tr = touchReferences.get(
+							event.getPointerId(i));
+					if (tr != null && distSq(tr.x, tr.y,
+							Math.round(event.getX(i)),
+							Math.round(event.getY(i))) > touchSlopSq) {
+						return true;
+					}
+				}
+				return false;
+			}
+
 			private int getPrimaryIndex(MotionEvent event) {
 				int count = event.getPointerCount();
 				int id = -1;
@@ -1489,8 +1513,8 @@ public class AppPieView extends View {
 				long eventTime = event.getEventTime();
 				tapFlags.doubleTap = tapFlags.wasTap &&
 						eventTime - lastTapUpTime < doubleTapTimeout;
-				tapFlags.twoFingerTap = !isMenuSwitched() && pointerCount == 2;
-				tapFlags.fourFingerTap = !isMenuSwitched() && pointerCount == 4;
+				tapFlags.twoFingerEdgeTap = edgeTouched && pointerCount == 2 &&
+						eventTime - event.getDownTime() <= longPressTimeout;
 				lastTapUpTime = eventTime;
 				final Point at = new Point(touch.x, touch.y);
 				int generation = profileGeneration;
@@ -2128,11 +2152,8 @@ public class AppPieView extends View {
 			case Preferences.OPEN_LIST_WITH_DOUBLE_TAP:
 				openList = tapFlags.doubleTap;
 				break;
-			case Preferences.OPEN_LIST_WITH_TWO_FINGER_TAP:
-				openList = tapFlags.twoFingerTap;
-				break;
-			case Preferences.OPEN_LIST_WITH_FOUR_FINGER_TAP:
-				openList = tapFlags.fourFingerTap;
+			case Preferences.OPEN_LIST_WITH_TWO_FINGER_EDGE_TAP:
+				openList = tapFlags.twoFingerEdgeTap;
 				break;
 			case Preferences.OPEN_LIST_WITH_TAP:
 			default:
@@ -2160,8 +2181,7 @@ public class AppPieView extends View {
 				case Preferences.OPEN_LIST_WITH_TAP:
 				case Preferences.OPEN_LIST_WITH_ANY_TOUCH:
 				case Preferences.OPEN_LIST_WITH_DOUBLE_TAP:
-				case Preferences.OPEN_LIST_WITH_TWO_FINGER_TAP:
-				case Preferences.OPEN_LIST_WITH_FOUR_FINGER_TAP:
+				case Preferences.OPEN_LIST_WITH_TWO_FINGER_EDGE_TAP:
 					if (listListener != null) {
 						listListener.onHideList();
 					}
@@ -3816,8 +3836,7 @@ public class AppPieView extends View {
 	private static final class TapFlags {
 		private boolean wasTap;
 		private boolean doubleTap;
-		private boolean twoFingerTap;
-		private boolean fourFingerTap;
+		private boolean twoFingerEdgeTap;
 		private boolean longPress;
 	}
 
