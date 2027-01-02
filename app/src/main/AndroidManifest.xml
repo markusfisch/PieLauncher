@@ -51,7 +51,13 @@
 		</activity>
 		<activity
 			android:name=".activity.PreferencesActivity"
-			android:exported="false"/>
+			android:exported="true">
+			<!-- Makes the settings available from the app info. -->
+			<intent-filter>
+				<action android:name="android.intent.action.APPLICATION_PREFERENCES"/>
+				<category android:name="android.intent.category.DEFAULT"/>
+			</intent-filter>
+		</activity>
 		<activity
 			android:name=".activity.PickIconActivity"
 			android:exported="false"/>
