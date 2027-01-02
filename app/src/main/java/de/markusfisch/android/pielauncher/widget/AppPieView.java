@@ -99,7 +99,7 @@ public class AppPieView extends View {
 	// Time to hold an icon over a number before its menu opens.
 	private static final long OPEN_MENU_DELAY = 400L;
 	// Distance to swipe to the next menu, in multiples of the touch slop.
-	private static final float MENU_SWIPE_SLOPS = 18f;
+	private static final float MENU_SWIPE_SLOPS = 6f;
 	// Timing of the numbers sliding in, in units of the animation duration.
 	private static final float CHIP_DELAY = .5f;
 	private static final float CHIP_STAGGER = .1f;
